@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+	<meta charset="UTF-8">
+	<title>VJ Controller (Layered)</title>
+	<style>
+		body {
+			background: #111;
+			color: #eee;
+			font-family: sans-serif;
+			margin: 0;
+			padding: 10px;
+			display: flex;
+			flex-direction: column;
+			height: 100vh;
+			box-sizing: border-box;
+		}
+
+		h1 {
+			font-size: 16px;
+			margin: 0 0 10px 0;
+			color: #888;
+		}
+
+		/* Main Grid: 4 Columns (Global, Window, DJ, Wall) */
+		.grid-container {
+			display: grid;
+			grid-template-columns: 1fr 1fr 1fr 1fr;
+			gap: 10px;
+			flex: 1;
+			min-height: 0;
+		}
+
+		.column {
+			background: #222;
+			border-radius: 5px;
+			padding: 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+			overflow-y: auto;
+		}
+
+		.column-header {
+			font-weight: bold;
+			color: #aaa;
+			text-align: center;
+			border-bottom: 1px solid #444;
+			padding-bottom: 5px;
+			margin-bottom: 5px;
+		}
+
+		/* Section Headers within Content Columns */
+		.section-label {
+			font-size: 12px;
+			color: #666;
+			margin-top: 5px;
+			text-transform: uppercase;
+		}
+
+		/* Standard Inputs */
+		button {
+			background: #444;
+			color: white;
+			border: none;
+			padding: 8px;
+			border-radius: 4px;
+			cursor: pointer;
+			text-align: left;
+			font-size: 13px;
+		}
+
+		button:hover {
+			background: #555;
+		}
+
+		button.active {
+			background: #00aa00;
+			font-weight: bold;
+		}
+
+		/* Green for Active Scene */
+		button.pending {
+			background: #ff8800;
+			/* Orange for Pending Scene */
+			animation: blink 0.5s infinite alternate;
+		}
+
+		button.active-fx {
+			background: #0088ff;
+			border: 1px solid #fff;
+		}
+
+		/* Blue for Active FX */
+
+		@keyframes blink {
+			from {
+				opacity: 1;
+			}
+
+			to {
+				opacity: 0.7;
+			}
+		}
+
+		/* Radio-like behavior for Scene/Back */
+		.radio-group {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		}
+
+		/* Global Specifics */
+		.slider-group {
+			background: #1a1a1a;
+			padding: 10px;
+			border-radius: 4px;
+		}
+
+		.slider-group label {
+			display: block;
+			font-size: 12px;
+			margin-bottom: 4px;
+		}
+
+		input[type="range"] {
+			width: 100%;
+		}
+
+		#btn-take {
+			background: #00aa00;
+			color: white;
+			font-size: 18px;
+			font-weight: bold;
+			text-align: center;
+			padding: 20px;
+			margin-top: auto;
+			/* Push to bottom */
+		}
+
+		#btn-take:active {
+			background: #00ff00;
+		}
+
+		.fx-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 5px;
+		}
+	</style>
+</head>
+
+<body>
+	<h1>VJ SYSTEM CONTROLLER v2</h1>
+
+	<div class="grid-container">
+		<!-- Col 1: Global -->
+		<div class="column">
+			<div class="column-header">GLOBAL</div>
+
+			<div class="slider-group">
+				<label>Master Dimmer</label>
+				<input type="range" id="slider-dimmer" min="0" max="100" value="100">
+			</div>
+			<div class="slider-group">
+				<label>Dissolve Speed</label>
+				<input type="range" id="slider-speed" min="0.1" max="2.0" step="0.1" value="0.5">
+			</div>
+			<div class="slider-group">
+				<label>Overlay Opacity</label>
+				<input type="range" id="slider-overlay" min="0" max="100" value="80">
+			</div>
+
+			<div class="section-label">Momentary FX</div>
+			<div class="fx-grid">
+				<button id="btn-q">[Q] Glitch</button>
+				<button id="btn-w">[W] Flash</button>
+				<!-- Flash logic removed from projector but buttons kept as per layout -->
+			</div>
+
+			<button id="btn-take">TAKE (Space)</button>
+		</div>
+
+		<!-- Col 2: Window -->
+		<div class="column" id="col-window">
+			<div class="column-header">WINDOW</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-window-back">
+				<!-- JS Generated -->
+			</div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-window-scene">
+				<!-- JS Generated -->
+			</div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-window-fx">
+				<!-- JS Generated -->
+			</div>
+		</div>
+
+		<!-- Col 3: DJ -->
+		<div class="column" id="col-dj">
+			<div class="column-header">DJ</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-dj-back"></div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-dj-scene"></div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-dj-fx"></div>
+		</div>
+
+		<!-- Col 4: Wall -->
+		<div class="column" id="col-wall">
+			<div class="column-header">WALL</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-wall-back"></div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-wall-scene"></div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-wall-fx"></div>
+		</div>
+	</div>
+
+	<script type="module" src="src/controller.js"></script>
+</body>
+
+</html>

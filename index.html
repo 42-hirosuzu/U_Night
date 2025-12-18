@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>VJ System Launcher</title>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    a {
+      display: block;
+      padding: 20px 40px;
+      margin: 20px;
+      background: #333;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 20px;
+      border: 1px solid #555;
+    }
+
+    a:hover {
+      background: #444;
+    }
+
+    h1 {
+      margin-bottom: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>VJ System Launcher</h1>
+  <a href="projector.html" target="_blank"
+    onclick="window.open('projector.html', 'projector', 'width=1920,height=1080'); return false;">1. Open Projector
+    (Display)</a>
+  <a href="controller.html" target="_blank"
+    onclick="window.open('controller.html', 'controller', 'width=600,height=800'); return false;">2. Open Controller
+    (GUI)</a>
+  <p>※必ずProjectorを先に開き、クリックしてAudioを開始してください。</p>
+</body>
+
+</html>
