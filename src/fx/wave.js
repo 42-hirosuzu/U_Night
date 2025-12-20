@@ -1,9 +1,13 @@
 // FX: Wave and Particles
-// sketch.js から移植
+// 波形と粒子の描画エフェクト
 
-let l = 400; // Wave length from sketch.js
+let l = 400; // 波の長さ
 let size = 0.5;
 
+/**
+ * ランダムガウス粒子を描画 (重複機能だが、個別にインポート可能なように定義)
+ * @param {p5.Graphics} pg
+ */
 export function drawRandomGauss(pg) {
 	pg.push();
 	pg.noStroke();
@@ -18,6 +22,11 @@ export function drawRandomGauss(pg) {
 	pg.pop();
 }
 
+/**
+ * 曲線波形を描画 (Shapes.jsと同様のロジック)
+ * @param {p5.Graphics} pg
+ * @param {Array} spectrum
+ */
 export function renderTheWave(pg, spectrum) {
 	pg.noFill();
 	pg.push();
@@ -51,6 +60,10 @@ function renderMakeWave(pg, n, h, sp) {
 }
 
 let rectx, recty;
+/**
+ * 矩形描画
+ * @param {p5.Graphics} pg
+ */
 export function renderRects(pg) {
 	pg.fill(255);
 	if (frameCount % 14 == 0) {

@@ -1,5 +1,5 @@
 // Scene: Wall Default
-// 青〜水色グラデーション＋Windowと同じ波紋＋ボーカル反応
+// 標準シーン: 青〜水色グラデーション + 波紋エフェクト + ボーカル反応
 
 import { drawGradient } from '../../utils/draw.js';
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
@@ -22,8 +22,13 @@ export const WallDefault = {
 		let c2 = color(0, 50, 100, 80);
 		drawGradient(pg, c1, c2);
 
+		// 波紋 (Ripple)
 		renderWideColorfulVisual(pg, spectrum, t);
+
+		// ボーカルオーバーレイ
 		drawVocalOverlay(pg, ctx);
+
+		// ノイズ
 		drawRandomNoise(pg);
 
 		pg.pop();

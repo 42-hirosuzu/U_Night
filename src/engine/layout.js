@@ -8,10 +8,11 @@ export const Layout = {
 	createCanvases() {
 		const { window, dj, wall } = CONFIG.layout;
 
+
 		// Note: global 'createGraphics' and 'WEBGL' are from p5.js
-		const gWindow = createGraphics(window.width, window.height, WEBGL);
-		const gDJ = createGraphics(dj.width, dj.height, WEBGL);
-		const gWall = createGraphics(wall.width, wall.height, WEBGL);
+		const gWindow = createGraphics(window.width, window.height);
+		const gDJ = createGraphics(dj.width, dj.height);
+		const gWall = createGraphics(wall.width, wall.height);
 
 		return { gWindow, gDJ, gWall };
 	},

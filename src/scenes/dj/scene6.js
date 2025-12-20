@@ -1,5 +1,5 @@
 // Scene: DJ Ripple (Original)
-// sketch.js の renderWideColorfulVisual を忠実に再現
+// オリジナルの波紋エフェクト (sketch.js の renderWideColorfulVisual を再現)
 
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
 
@@ -12,7 +12,7 @@ export const DJScene6 = {
 
 	render(pg, ctx, region) {
 		pg.push();
-		pg.background(0); // Solid black
+		// Layer 1 (Back) を活かすため背景クリアは行わない
 		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
 		pg.pop();
 	}

@@ -1,7 +1,8 @@
 // Utility Functions (Drawing, Math)
+// 描画や計算のヘルパー関数群
 
-// WEBGL用グラデーション (sketch.jsより移植)
-// center: (0,0) assumption
+// WEBGL用グラデーション描画 (Quad使用)
+// 座標系は Center(0,0) を前提とする
 export function drawGradient(pg, c1, c2) {
 	pg.push();
 	pg.noStroke();
@@ -21,11 +22,9 @@ export function drawGradient(pg, c1, c2) {
 	pg.pop();
 }
 
-// 毎フレーム呼び出す初期化ヘルパー
+// 毎フレーム呼び出す描画初期化ヘルパー
 // WEBGLの座標系リセットなどを担当
 export function beginPg(pg) {
-	// 現在のところ特になしだが、将来的に center/corner 統一に使う
-	// Default WEBGL is center (0,0).
-	// if using translate to top-left: pg.translate(-pg.width/2, -pg.height/2);
-	// 今はCenter基準で統一する
+	// 将来的に center mode 以外の対応が必要になった場合に使用
+	// 現在はWEBGLデフォルトの Center(0,0) を採用
 }

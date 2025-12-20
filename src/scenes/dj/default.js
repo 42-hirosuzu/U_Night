@@ -8,6 +8,7 @@ import { renderTheWave, renderRects } from '../../fx/wave.js';
 import { BeatRippleManager } from '../../fx/beat_ripple.js';
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
 import { drawRandomNoise } from '../../fx/noise.js';
+import { renderSpiralBubble } from '../../fx/spiral.js';
 
 export const DJDefault = {
 	name: "DJ: Full Spec",
@@ -57,21 +58,11 @@ export const DJDefault = {
 		drawVocalOverlay(pg, ctx);
 		drawRandomNoise(pg);
 
-		// --- Layer 4: Center Pulse (Original Sketch Logic) ---
+		// --- Layer 4: Spiral Bubble Wave (Emphasized Default Visual) ---
+		// Replaces original "Center Pulse" with User's requested effect
 		pg.push();
-		pg.noFill();
-		pg.strokeWeight(1);
-		pg.stroke(255);
-		pg.scale(0.5);
-
-		let beatVal = spectrum[125] || 0;
-		let bass = spectrum[30] || 0;
-		pg.ellipse(beatVal * 0.05, 0, pg.height * 1.0);
-		pg.ellipse(0, beatVal * 0.05, pg.height * 1.0);
-		pg.ellipse(-bass * 0.05, 0, pg.height * 1.0);
-		pg.ellipse(0, -bass * 0.05, pg.height * 1.0);
-		pg.ellipse(0, 0, pg.height * 1.0);
-		pg.rotate(frameCount * 0.01);
+		// Adjust scale if needed, but renderSpiralBubble is designed for full region
+		renderSpiralBubble(pg, spectrum, t);
 		pg.pop();
 
 		// --- Layer 5: Wave / Rects (Original Sketch Logic) ---

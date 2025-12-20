@@ -10,7 +10,7 @@
 			color: #eee;
 			font-family: sans-serif;
 			margin: 0;
-			padding: 10px;
+			padding: 5px;
 			display: flex;
 			flex-direction: column;
 			height: 100vh;
@@ -18,45 +18,48 @@
 		}
 
 		h1 {
-			font-size: 16px;
-			margin: 0 0 10px 0;
+			font-size: 14px;
+			margin: 0 0 5px 0;
 			color: #888;
+			text-align: center;
 		}
 
 		/* Main Grid: 4 Columns (Global, Window, DJ, Wall) */
 		.grid-container {
 			display: grid;
 			grid-template-columns: 1fr 1fr 1fr 1fr;
-			gap: 10px;
+			gap: 5px;
 			flex: 1;
 			min-height: 0;
 		}
 
 		.column {
 			background: #222;
-			border-radius: 5px;
-			padding: 10px;
+			border-radius: 4px;
+			padding: 8px;
 			display: flex;
 			flex-direction: column;
-			gap: 10px;
+			gap: 6px;
 			overflow-y: auto;
 		}
 
 		.column-header {
 			font-weight: bold;
+			font-size: 14px;
 			color: #aaa;
 			text-align: center;
 			border-bottom: 1px solid #444;
-			padding-bottom: 5px;
-			margin-bottom: 5px;
+			padding-bottom: 4px;
+			margin-bottom: 4px;
 		}
 
 		/* Section Headers within Content Columns */
 		.section-label {
-			font-size: 12px;
+			font-size: 11px;
 			color: #666;
-			margin-top: 5px;
+			margin-top: 6px;
 			text-transform: uppercase;
+			font-weight: bold;
 		}
 
 		/* Standard Inputs */
@@ -64,11 +67,13 @@
 			background: #444;
 			color: white;
 			border: none;
-			padding: 8px;
-			border-radius: 4px;
+			padding: 6px;
+			border-radius: 3px;
 			cursor: pointer;
-			text-align: left;
-			font-size: 13px;
+			text-align: center;
+			/* Centered for better touch target */
+			font-size: 11px;
+			transition: background 0.1s;
 		}
 
 		button:hover {
@@ -78,6 +83,7 @@
 		button.active {
 			background: #00aa00;
 			font-weight: bold;
+			box-shadow: 0 0 5px rgba(0, 255, 0, 0.4);
 		}
 
 		/* Green for Active Scene */
@@ -90,6 +96,7 @@
 		button.active-fx {
 			background: #0088ff;
 			border: 1px solid #fff;
+			box-shadow: 0 0 5px rgba(0, 136, 255, 0.4);
 		}
 
 		/* Blue for Active FX */
@@ -108,34 +115,38 @@
 		.radio-group {
 			display: flex;
 			flex-direction: column;
-			gap: 5px;
+			gap: 4px;
 		}
 
 		/* Global Specifics */
 		.slider-group {
 			background: #1a1a1a;
-			padding: 10px;
-			border-radius: 4px;
+			padding: 6px;
+			border-radius: 3px;
 		}
 
 		.slider-group label {
 			display: block;
-			font-size: 12px;
-			margin-bottom: 4px;
+			font-size: 11px;
+			margin-bottom: 2px;
+			color: #ccc;
 		}
 
 		input[type="range"] {
 			width: 100%;
+			height: 15px;
+			/* Taller touch target */
 		}
 
 		#btn-take {
 			background: #00aa00;
 			color: white;
-			font-size: 18px;
+			font-size: 16px;
 			font-weight: bold;
 			text-align: center;
-			padding: 20px;
+			padding: 15px;
 			margin-top: auto;
+			border-radius: 4px;
 			/* Push to bottom */
 		}
 
@@ -146,7 +157,7 @@
 		.fx-grid {
 			display: grid;
 			grid-template-columns: 1fr 1fr;
-			gap: 5px;
+			gap: 4px;
 		}
 	</style>
 </head>
@@ -171,12 +182,47 @@
 				<label>Overlay Opacity</label>
 				<input type="range" id="slider-overlay" min="0" max="100" value="80">
 			</div>
+			<div class="slider-group">
+				<label>Logo Opacity</label>
+				<input type="range" id="slider-logo" min="0" max="100" value="100">
+			</div>
 
-			<div class="section-label">Momentary FX</div>
+			<div class="section-label">Momentary FX (Glitch)</div>
 			<div class="fx-grid">
 				<button id="btn-q">[Q] Glitch</button>
 				<button id="btn-w">[W] Flash</button>
-				<!-- Flash logic removed from projector but buttons kept as per layout -->
+				<button id="btn-a">[A] White</button>
+				<button id="btn-s">[S] Color</button>
+			</div>
+
+			<div class="section-label">Mosaic (Hold)</div>
+			<div class="fx-grid">
+				<button id="btn-g">[G] Mosaic</button>
+				<button id="btn-h">[H] Fine</button>
+			</div>
+
+			<div class="section-label">Overlays (Toggle One)</div>
+			<div class="fx-grid">
+				<button id="btn-r">[R] Ripple</button>
+				<button id="btn-t">[T] Cyber</button>
+				<button id="btn-u">[U] Unified</button>
+				<button id="btn-l">[L] Rays</button>
+			</div>
+
+			<div class="section-label">Clear FX (Toggle)</div>
+			<div class="fx-grid">
+				<button id="btn-z">[Z] Lines</button>
+				<button id="btn-x">[X] Orbs</button>
+				<button id="btn-o">[O] Circles</button>
+			</div>
+
+			<div class="section-label">Global Toggles</div>
+			<div class="fx-grid">
+				<button id="btn-j">[J] Stars</button>
+				<button id="btn-v">[V] Net</button>
+				<button id="btn-b">[B] Bubbles</button>
+				<button id="btn-0">[0] Black</button>
+				<button id="btn-i">[I] Invert</button>
 			</div>
 
 			<button id="btn-take">TAKE (Space)</button>

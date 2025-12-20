@@ -4,12 +4,18 @@
 export class BeatRippleManager {
 	constructor() {
 		this.ripples = [];
-		this.maxRipples = 20;
+		this.maxRipples = 20; // 最大同時表示数
 	}
 
+	/**
+	 * 波紋を発生させる
+	 * @param {number} x 発生位置X
+	 * @param {number} y 発生位置Y
+	 */
 	spawn(x, y) {
+		// 上限を超えたら古いものを削除
 		if (this.ripples.length >= this.maxRipples) {
-			this.ripples.shift(); // 古いものを削除
+			this.ripples.shift();
 		}
 
 		this.ripples.push({
@@ -18,8 +24,8 @@ export class BeatRippleManager {
 			size: 10,
 			alpha: 255,
 			hue: random(0, 360), // ランダムな色相
-			speed: random(10, 20),
-			maxSize: 1000 // 画面外まで
+			speed: random(10, 20), // 広がる速度
+			maxSize: 1000 // 最大サイズ(画面外まで)
 		});
 	}
 
@@ -27,13 +33,14 @@ export class BeatRippleManager {
 		for (let i = this.ripples.length - 1; i >= 0; i--) {
 			let r = this.ripples[i];
 
-			// 拡大
+			// 拡大処理
 			r.size += r.speed;
 
-			// フェードアウト (サイズが大きくなるにつれて、または時間経過)
-			// ここではサイズベースで薄くする
+			// フェードアウト
+			// サイズが大きくなるにつれて透明にする map(current, min, max, start, stop)
 			r.alpha = map(r.size, 0, r.maxSize, 255, 0);
 
+			// 完全に消えるか最大サイズを超えたら削除
 			if (r.alpha <= 0 || r.size > r.maxSize) {
 				this.ripples.splice(i, 1);
 			}
@@ -44,16 +51,18 @@ export class BeatRippleManager {
 		pg.push();
 		pg.noFill();
 		pg.strokeWeight(3);
-		// HSBモード推奨だが、pgの現在のモードに依存する。
-		// ここでは安全にcolor()を使うか、呼び出し元でColorModeを設定済みと想定するか。
-		// DJ scene等はHSB設定していない場合もあるので、push/pop内で設定する。
+
+		// 色空間設定
+		// HSBモード(360, 255, 255)で描画する
+		// DJ scene等ではRGBの場合があるため、ここで明示的にHSBへ切り替える
 		pg.colorMode(HSB, 360, 255, 255, 255);
 
 		for (let r of this.ripples) {
+			// メインのリング
 			pg.stroke(r.hue, 200, 255, r.alpha);
 			pg.ellipse(r.x, r.y, r.size, r.size);
 
-			// 二重リング
+			// 内側のセカンダリリング (エコー表現)
 			pg.stroke(r.hue, 200, 255, r.alpha * 0.5);
 			pg.ellipse(r.x, r.y, r.size * 0.7, r.size * 0.7);
 		}

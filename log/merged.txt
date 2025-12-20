@@ -1,6 +1,9 @@
 ■■■ Directory Structure ■■■
 ./src
 .
+├── _archive
+│   ├── main_old.js
+│   └── sketch.js
 ├── controller.html
 ├── images
 │   ├── 1C6ABB38-B97C-4722-831A-D3BDCE0709C7.jpg
@@ -12,8 +15,6 @@
 │   └── IMG_1809.jpg
 ├── index.html
 ├── projector.html
-├── sketch copy.js
-├── sketch.js
 └── src
     ├── config.js
     ├── controller.js
@@ -25,27 +26,32 @@
     │   └── transition.js
     ├── fx
     │   ├── beat_ripple.js
+    │   ├── flash.js
     │   ├── noise.js
     │   ├── overlay.js
     │   ├── ripple.js
+    │   ├── shapes.js
+    │   ├── unified.js
     │   └── wave.js
     ├── main.js
     ├── overlays
-    ├── projector.js
     ├── scenes
     │   ├── dj
     │   │   ├── aggressive.js
     │   │   ├── cyber.js
     │   │   ├── default.js
     │   │   ├── scene6.js
+    │   │   ├── scene7.js
     │   │   ├── simple.js
     │   │   └── universe.js
     │   ├── index.js
+    │   ├── sketch copy.js
     │   ├── wall
     │   │   ├── aggressive.js
     │   │   ├── cyber.js
     │   │   ├── default.js
     │   │   ├── scene6.js
+    │   │   ├── scene7.js
     │   │   ├── simple.js
     │   │   └── universe.js
     │   └── window
@@ -53,584 +59,312 @@
     │       ├── cyber.js
     │       ├── default.js
     │       ├── scene6.js
+    │       ├── scene7.js
     │       ├── simple.js
     │       └── universe.js
     └── utils
         └── draw.js
 
-11 directories, 46 files
+12 directories, 52 files
 
 ----
 
 ■■■ File Contents ■■■
 
 Directory: ./src/.
-File:      controller.html
+File:      .gitignore
 ---------------------------------
-<!DOCTYPE html>
-<html lang="ja">
+# System files
+.DS_Store
+Thumbs.db
 
-<head>
-	<meta charset="UTF-8">
-	<title>VJ Controller (Layered)</title>
-	<style>
-		body {
-			background: #111;
-			color: #eee;
-			font-family: sans-serif;
-			margin: 0;
-			padding: 10px;
-			display: flex;
-			flex-direction: column;
-			height: 100vh;
-			box-sizing: border-box;
-		}
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-		h1 {
-			font-size: 16px;
-			margin: 0 0 10px 0;
-			color: #888;
-		}
+# Node
+node_modules/
+dist/
+.env
 
-		/* Main Grid: 4 Columns (Global, Window, DJ, Wall) */
-		.grid-container {
-			display: grid;
-			grid-template-columns: 1fr 1fr 1fr 1fr;
-			gap: 10px;
-			flex: 1;
-			min-height: 0;
-		}
-
-		.column {
-			background: #222;
-			border-radius: 5px;
-			padding: 10px;
-			display: flex;
-			flex-direction: column;
-			gap: 10px;
-			overflow-y: auto;
-		}
-
-		.column-header {
-			font-weight: bold;
-			color: #aaa;
-			text-align: center;
-			border-bottom: 1px solid #444;
-			padding-bottom: 5px;
-			margin-bottom: 5px;
-		}
-
-		/* Section Headers within Content Columns */
-		.section-label {
-			font-size: 12px;
-			color: #666;
-			margin-top: 5px;
-			text-transform: uppercase;
-		}
-
-		/* Standard Inputs */
-		button {
-			background: #444;
-			color: white;
-			border: none;
-			padding: 8px;
-			border-radius: 4px;
-			cursor: pointer;
-			text-align: left;
-			font-size: 13px;
-		}
-
-		button:hover {
-			background: #555;
-		}
-
-		button.active {
-			background: #00aa00;
-			font-weight: bold;
-		}
-
-		/* Green for Active Scene */
-		button.pending {
-			background: #ff8800;
-			/* Orange for Pending Scene */
-			animation: blink 0.5s infinite alternate;
-		}
-
-		button.active-fx {
-			background: #0088ff;
-			border: 1px solid #fff;
-		}
-
-		/* Blue for Active FX */
-
-		@keyframes blink {
-			from {
-				opacity: 1;
-			}
-
-			to {
-				opacity: 0.7;
-			}
-		}
-
-		/* Radio-like behavior for Scene/Back */
-		.radio-group {
-			display: flex;
-			flex-direction: column;
-			gap: 5px;
-		}
-
-		/* Global Specifics */
-		.slider-group {
-			background: #1a1a1a;
-			padding: 10px;
-			border-radius: 4px;
-		}
-
-		.slider-group label {
-			display: block;
-			font-size: 12px;
-			margin-bottom: 4px;
-		}
-
-		input[type="range"] {
-			width: 100%;
-		}
-
-		#btn-take {
-			background: #00aa00;
-			color: white;
-			font-size: 18px;
-			font-weight: bold;
-			text-align: center;
-			padding: 20px;
-			margin-top: auto;
-			/* Push to bottom */
-		}
-
-		#btn-take:active {
-			background: #00ff00;
-		}
-
-		.fx-grid {
-			display: grid;
-			grid-template-columns: 1fr 1fr;
-			gap: 5px;
-		}
-	</style>
-</head>
-
-<body>
-	<h1>VJ SYSTEM CONTROLLER v2</h1>
-
-	<div class="grid-container">
-		<!-- Col 1: Global -->
-		<div class="column">
-			<div class="column-header">GLOBAL</div>
-
-			<div class="slider-group">
-				<label>Master Dimmer</label>
-				<input type="range" id="slider-dimmer" min="0" max="100" value="100">
-			</div>
-			<div class="slider-group">
-				<label>Dissolve Speed</label>
-				<input type="range" id="slider-speed" min="0.1" max="2.0" step="0.1" value="0.5">
-			</div>
-			<div class="slider-group">
-				<label>Overlay Opacity</label>
-				<input type="range" id="slider-overlay" min="0" max="100" value="80">
-			</div>
-
-			<div class="section-label">Momentary FX</div>
-			<div class="fx-grid">
-				<button id="btn-q">[Q] Glitch</button>
-				<button id="btn-w">[W] Flash</button>
-				<!-- Flash logic removed from projector but buttons kept as per layout -->
-			</div>
-
-			<button id="btn-take">TAKE (Space)</button>
-		</div>
-
-		<!-- Col 2: Window -->
-		<div class="column" id="col-window">
-			<div class="column-header">WINDOW</div>
-
-			<div class="section-label">Back (Layer 1)</div>
-			<div class="radio-group" id="controls-window-back">
-				<!-- JS Generated -->
-			</div>
-
-			<div class="section-label">Scene (Layer 2)</div>
-			<div class="radio-group" id="controls-window-scene">
-				<!-- JS Generated -->
-			</div>
-
-			<div class="section-label">Region FX (Layer 3)</div>
-			<div class="fx-grid" id="controls-window-fx">
-				<!-- JS Generated -->
-			</div>
-		</div>
-
-		<!-- Col 3: DJ -->
-		<div class="column" id="col-dj">
-			<div class="column-header">DJ</div>
-
-			<div class="section-label">Back (Layer 1)</div>
-			<div class="radio-group" id="controls-dj-back"></div>
-
-			<div class="section-label">Scene (Layer 2)</div>
-			<div class="radio-group" id="controls-dj-scene"></div>
-
-			<div class="section-label">Region FX (Layer 3)</div>
-			<div class="fx-grid" id="controls-dj-fx"></div>
-		</div>
-
-		<!-- Col 4: Wall -->
-		<div class="column" id="col-wall">
-			<div class="column-header">WALL</div>
-
-			<div class="section-label">Back (Layer 1)</div>
-			<div class="radio-group" id="controls-wall-back"></div>
-
-			<div class="section-label">Scene (Layer 2)</div>
-			<div class="radio-group" id="controls-wall-scene"></div>
-
-			<div class="section-label">Region FX (Layer 3)</div>
-			<div class="fx-grid" id="controls-wall-fx"></div>
-		</div>
-	</div>
-
-	<script type="module" src="src/controller.js"></script>
-</body>
-
-</html>
 ----
 
-Directory: ./src/.
-File:      index.html
+Directory: ./src/_archive
+File:      main_old.js
 ---------------------------------
-<!DOCTYPE html>
-<html lang="ja">
+// Main Entry Point
+// セットアップ、メインループ、入力管理
 
-<head>
-  <meta charset="UTF-8">
-  <title>VJ System Launcher</title>
-  <style>
-    body {
-      background: #111;
-      color: #fff;
-      font-family: sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-    }
+import { CONFIG } from './config.js';
+import { Audio } from './engine/audio.js';
+import { Scenes } from './scenes/index.js';
+import { TransitionManager } from './engine/transition.js';
 
-    a {
-      display: block;
-      padding: 20px 40px;
-      margin: 20px;
-      background: #333;
-      color: #fff;
-      text-decoration: none;
-      border-radius: 8px;
-      font-size: 20px;
-      border: 1px solid #555;
-    }
+// Global State
+const ctx = {
+	time: 0,
+	dt: 0,
+	audio: null,
+	input: {
+		keysDown: {},
+		keysPressedOnce: {}
+	},
+	config: CONFIG,
+	debugMode: false
+};
 
-    a:hover {
-      background: #444;
-    }
+// Region State
+const regions = {
+	window: createRegionState(),
+	dj: createRegionState(),
+	wall: createRegionState()
+};
 
-    h1 {
-      margin-bottom: 40px;
-    }
-  </style>
-</head>
+function createRegionState() {
+	return {
+		// Buffers
+		pgMain: createGraphics(100, 100, WEBGL), // Placeholder, resized in setup
+		pgA: createGraphics(100, 100, WEBGL),
+		pgB: createGraphics(100, 100, WEBGL),
 
-<body>
-  <h1>VJ System Launcher</h1>
-  <a href="projector.html" target="_blank"
-    onclick="window.open('projector.html', 'projector', 'width=1920,height=1080'); return false;">1. Open Projector
-    (Display)</a>
-  <a href="controller.html" target="_blank"
-    onclick="window.open('controller.html', 'controller', 'width=600,height=800'); return false;">2. Open Controller
-    (GUI)</a>
-  <p>※必ずProjectorを先に開き、クリックしてAudioを開始してください。</p>
-</body>
+		scene: null,
+		nextScene: null,
+		transition: new TransitionManager(),
+		sceneIndex: 0
+	};
+}
 
-</html>
-----
-
-Directory: ./src/.
-File:      projector.html
----------------------------------
-<!DOCTYPE html>
-<html lang="ja">
-
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>VJ Projector</title>
-	<style>
-		body {
-			padding: 0;
-			margin: 0;
-			overflow: hidden;
-			background-color: #000;
-			cursor: none;
-			/* Hide cursor for VJing */
-		}
-
-		canvas {
-			display: block;
-		}
-	</style>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script>
-</head>
-
-<body>
-	<script type="module" src="src/projector.js"></script>
-</body>
-
-</html>
-----
-
-Directory: ./src/.
-File:      sketch copy.js
----------------------------------
-
-// Global variables
-let mic, fft;
-let size = 0.5;
-let swith = true;
-let l = 400; // Wave length parameter
-let isAudioStarted = false; // AudioContext state
-
-// Offscreen graphics buffers
-let gWindow, gDJ, gWall;
-
-// Variables for visuals
-let px = 0, py = 0;
-let rectx, recty, shapex;
-
-function setup() {
-	// 全体（1枚の出力）の解像度
-	// 配信機器の想定解像度に合わせる: 3840x2160
-	createCanvas(3840, 2160);
+// p5.js Setup
+window.setup = function () {
+	createCanvas(CONFIG.canvas.width, CONFIG.canvas.height);
 	pixelDensity(1);
 	frameRate(30);
 
-	// 各プロジェクタ用の“仮想キャンバス” (WEBGL指定に合わせて作成)
-	gWindow = createGraphics(2773, 638, WEBGL); // 上の窓 (Screen 1)
-	gDJ = createGraphics(1571, 884, WEBGL); // 真ん中DJ (Screen 2)
-	gWall = createGraphics(3840, 638, WEBGL); // 下の壁 (Screen 3)
+	// Initialize Regions and Buffers correctly
+	initRegionGraphics(regions.window, CONFIG.layout.window);
+	initRegionGraphics(regions.dj, CONFIG.layout.dj);
+	initRegionGraphics(regions.wall, CONFIG.layout.wall);
 
-	// Audio setup
-	mic = new p5.AudioIn();
-	// Don't start mic immediately, wait for user gesture
-	fft = new p5.FFT();
-	fft.setInput(mic);
+	// Load Default Scenes
+	regions.window.scene = Scenes.window[0];
+	regions.dj.scene = Scenes.dj[0];
+	regions.wall.scene = Scenes.wall[0];
+
+	// Audio Init
+	Audio.init();
 
 	background(0);
+};
+
+function initRegionGraphics(region, layout) {
+	if (region.pgMain) region.pgMain.remove();
+	if (region.pgA) region.pgA.remove();
+	if (region.pgB) region.pgB.remove();
+
+	region.pgMain = createGraphics(layout.width, layout.height, WEBGL);
+	region.pgA = createGraphics(layout.width, layout.height, WEBGL);
+	region.pgB = createGraphics(layout.width, layout.height, WEBGL);
 }
 
-function draw() {
-	// If audio not started, show start screen on the main canvas
-	if (!isAudioStarted) {
-		background(0);
-		fill(255);
-		textSize(100);
-		textAlign(CENTER, CENTER);
-		text('Click to Start Audio', width / 2, height / 2);
+// p5.js Draw
+window.draw = function () {
+	if (!Audio.isStarted) {
+		drawStartScreen();
 		return;
 	}
 
-	const t = millis() / 1000; // 共通の時間
-	let spectrum = fft.analyze();
+	ctx.time = millis() / 1000;
+	ctx.dt = 1 / frameRate();
+	ctx.audio = Audio.analyze();
 
-	// --- 各キャンバスに映像を描く ------------------
-	// 以前のロジック (spectrum) を渡して描画
-	drawWindowVisual(gWindow, t, spectrum); // 窓用
-	drawDJVisual(gDJ, t, spectrum);         // DJ用
-	drawWallVisual(gWall, t, spectrum);     // 壁用
+	// Render
+	renderRegion(regions.window, 'window');
+	renderRegion(regions.dj, 'dj');
+	renderRegion(regions.wall, 'wall');
 
-	// --- 合成（ここが会場に出ていく1枚の絵） ---
+	// Compose
 	background(0);
+	const l = CONFIG.layout;
 
-	// 上：窓（左上） -> User Code: image(gWindow, 0, 0);
-	image(gWindow, 0, 0);
+	// Draw PGs (center aligned in WEBGL pgMain, so simple image calling is fine)
+	image(regions.window.pgMain, l.window.x, l.window.y);
+	image(regions.dj.pgMain, l.dj.x, l.dj.y);
+	image(regions.wall.pgMain, l.wall.x, l.wall.y);
 
-	// 中：DJ（上から638pxの位置） -> User Code: image(gDJ, 0, 638);
-	image(gDJ, 0, 638);
+	ctx.input.keysPressedOnce = {};
 
-	// 下：壁（上から638+884=1522pxの位置） -> User Code: image(gWall, 0, 638 + 884);
-	image(gWall, 0, 638 + 884);
+	drawMinimalHud();
+	if (ctx.debugMode) {
+		drawDebugHud();
+	}
+};
 
-	// Timer logic for switching visuals (Original logic)
-	if (frameCount % 120 == 0) {
-		swith = !swith;
+function drawStartScreen() {
+	background(0);
+	fill(255);
+	textSize(50);
+	textAlign(CENTER, CENTER);
+	text('Click to Start Audio', width / 2, height / 2);
+}
+
+function renderRegion(region, regionName) {
+	const { pgMain, pgA, pgB, scene, nextScene, transition } = region;
+	const progress = transition.update(ctx.time);
+
+	pgMain.push();
+	pgMain.clear();
+	pgMain.resetMatrix();
+
+	const renderTo = (targetPg, targetScene) => {
+		targetPg.push();
+		targetPg.clear();
+		targetPg.resetMatrix();
+		if (targetScene) targetScene.render(targetPg, ctx, region);
+		targetPg.pop();
+	};
+
+	if (transition.fading) {
+		renderTo(pgA, scene);
+		renderTo(pgB, nextScene);
+
+		// WEBGL composite workaround
+		pgMain.translate(-pgMain.width / 2, -pgMain.height / 2);
+		pgMain.imageMode(CORNER);
+
+		pgMain.tint(255);
+		pgMain.image(pgA, 0, 0);
+		pgMain.tint(255, 255 * progress);
+		pgMain.image(pgB, 0, 0);
+
+		if (progress >= 1.0) {
+			region.scene = nextScene;
+			region.nextScene = null;
+			transition.stop();
+		}
+	} else {
+		renderTo(pgMain, scene);
+	}
+
+	// Reset matrix for global overlays if necessary
+	if (transition.fading) {
+		pgMain.translate(pgMain.width / 2, pgMain.height / 2); // Back to center
+	}
+
+	handleGlobalOverlays(pgMain);
+	pgMain.pop();
+}
+
+function handleGlobalOverlays(pg) {
+	if (ctx.input.keysDown[81]) { // Q
+		pg.push();
+		pg.noStroke();
+		pg.fill(255, random(100, 200));
+		let x = random(-pg.width / 2, pg.width / 2);
+		let y = random(-pg.height / 2, pg.height / 2);
+		pg.rectMode(CENTER);
+		pg.rect(x, y, pg.width, 10);
+		pg.pop();
+	}
+	if (ctx.input.keysDown[87]) { // W
+		pg.push();
+		pg.fill(255, 100);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, pg.width, pg.height);
+		pg.pop();
 	}
 }
 
-function mousePressed() {
-	if (!isAudioStarted) {
-		userStartAudio();
-		mic.start();
-		isAudioStarted = true;
+function drawMinimalHud() {
+	push();
+	fill(255);
+	textSize(16);
+	textAlign(LEFT, TOP);
+	text(`1/2 W: ${regions.window.scene?.name}`, 10, 10);
+	text(`4/5 D: ${regions.dj.scene?.name}`, 10, 30);
+	text(`7/8 G: ${regions.wall.scene?.name}`, 10, 50);
+	pop();
+}
+
+function drawDebugHud() {
+	push();
+	fill(0, 150);
+	rect(10, 70, 200, 100);
+	fill(255);
+	textSize(12);
+	textAlign(LEFT, TOP);
+	text(`FPS: ${floor(frameRate())}`, 20, 80);
+	if (ctx.audio) {
+		text(`Bass: ${floor(ctx.audio.energy?.bass || 0)}`, 20, 100);
+		text(`Kick: ${ctx.audio.beat?.kick ? "HIT" : ""}`, 20, 120);
+	}
+	pop();
+}
+
+window.mousePressed = function () {
+	if (!Audio.isStarted) Audio.start();
+};
+
+window.keyPressed = function () {
+	ctx.input.keysDown[keyCode] = true;
+	ctx.input.keysPressedOnce[keyCode] = true;
+
+	if (key === 't' || key === 'T') ctx.debugMode = !ctx.debugMode;
+	if (key === ' ') triggerNextSceneAll();
+
+	// Scene switching keys
+	// Window
+	if (key === '1') triggerScene(regions.window, 0);
+	if (key === '2') triggerScene(regions.window, 1);
+
+	// DJ
+	if (key === '4') triggerScene(regions.dj, 0);
+	if (key === '5') triggerScene(regions.dj, 1);
+
+	// Wall (Ground)
+	if (key === '7') triggerScene(regions.wall, 0);
+	if (key === '8') triggerScene(regions.wall, 1);
+};
+
+window.keyReleased = function () {
+	ctx.input.keysDown[keyCode] = false;
+};
+
+// ... triggerScene / triggerNextSceneAll (Same as before) ...
+function triggerScene(region, index) {
+	if (region.transition.fading) return;
+	let targetList;
+	if (region === regions.window) targetList = Scenes.window;
+	if (region === regions.dj) targetList = Scenes.dj;
+	if (region === regions.wall) targetList = Scenes.wall;
+	if (!targetList || index >= targetList.length) return;
+	const next = targetList[index];
+	if (next && next !== region.scene) {
+		region.nextScene = next;
+		region.transition.start();
 	}
 }
 
-// --- Visual Functions (Adapted for p5.Graphics) ---
-
-function drawWindowVisual(pg, t, spectrum) {
-	pg.push();
-	pg.background(0, 80); // 残像用 (WEBGLでは完全な残像は難しいが、背景を薄く塗る)
-
-	// WEBGL is centered by default, so no translate needed if we want center origin
-	// Original logic expected translate(width*0.5, height*0.5).
-	// pg (WEBGL) origin (0,0) is center.
-
-	// Example: Particle/Bubble
-	// 以前の Bubble(spectrum) を pg 向けに移植
-	renderBubble(pg, spectrum);
-
-	pg.pop();
-}
-
-function drawDJVisual(pg, t, spectrum) {
-	pg.push();
-	pg.background(0, 80);
-
-	// Center Pulse
-	pg.push();
-	pg.noFill();
-	pg.strokeWeight(1);
-	pg.stroke(255);
-	let beat = spectrum[125] || 0;
-	let bass = spectrum[30] || 0;
-	pg.ellipse(beat * 0.05, 0, pg.height * 0.5);
-	pg.ellipse(0, beat * 0.05, pg.height * 0.5);
-	pg.ellipse(-bass * 0.05, 0, pg.height * 0.5);
-	pg.ellipse(0, -bass * 0.05, pg.height * 0.5);
-	pg.ellipse(0, 0, pg.height * 0.5);
-	pg.rotate(frameCount * 0.01);
-	pg.pop();
-
-	// Wave / Rects
-	let mid = spectrum[50] || 0;
-	if (mid > 90) {
-		renderTheWave(pg, spectrum);
-	} else if (mid > 40 && mid < 60) {
-		renderRects(pg);
-	}
-
-	pg.pop();
-}
-
-function drawWallVisual(pg, t, spectrum) {
-	pg.push();
-	pg.background(0, 80);
-
-	// Reuse Bubble logic with slight variation if needed
-	// Slightly zoom out or rotate
-	pg.push();
-	pg.scale(1.2);
-	renderBubble(pg, spectrum);
-	pg.pop();
-
-	pg.pop();
-}
-
-// --- Render Helpers (pg version) ---
-
-function renderBubble(pg, spectrum) {
-	pg.push();
-	// Original: translate(width * 0.5, height * 0.5) -> Not needed for WEBGL center origin
-
-	let len = spectrum.length;
-	for (let i = 125; i < len / 4; i++) {
-		let x = spectrum[i] * size;
-		let y = spectrum[i] * size;
-
-		pg.rotate(i * 0.01);
-		pg.fill(map(i, 0, len / 4, 0, 300));
-		// variableEllipse logic inline or helper
-		// variableEllipse checks against global px, py - might need separate state for separate screens if strict
-		// For now, share global px/py or just use local delta logic:
-		// Simply draw ellipse for now to keep it working in WEBGL
-		pg.ellipse(x, y, x * 0.1, y * 0.1);
-	}
-	pg.pop();
-}
-
-function renderTheWave(pg, spectrum) {
-	pg.noFill();
-	pg.push();
-	pg.rotate(frameCount * 0.001);
-
-	let z = (frameCount % 500) / 500;
-	for (let i = 0; i < 6; i++) {
-		let n = floor(random(1, 3)) * random([-1, 1]);
-		let h = random(5, l / 6);
-		h *= -sq(2 * z - 1) + 1;
-		pg.stroke(i * 100, 80);
-		pg.strokeWeight(i);
-		let val = spectrum[i] || 0;
-		renderMakeWave(pg, n, val * size, val / 100);
-	}
-	pg.pop();
-}
-
-function renderMakeWave(pg, n, h, sp) {
-	pg.push();
-	let t = (TWO_PI * (frameCount % 500)) / 500;
-	pg.beginShape();
-	for (let x = -l / 2; x < l / 2; x++) {
-		let z = map(x, -l / 2, l / 2, 0, 1);
-		let alpha = -sq(2 * z - 1) + 1;
-		let off = sin((n * TWO_PI * (x + l / 2)) / l + sp * t) * h * alpha;
-		pg.curveVertex(x, off);
-	}
-	pg.endShape();
-	pg.pop();
-}
-
-function renderRects(pg) {
-	pg.fill(255);
-
-	// Logic from Rects(), adapted
-	// Using global rectx/recty might cause flicker if shared too fast, but acceptable for glitch vibe
-	if (frameCount % 14 == 0) {
-		rectx = random(-pg.height * 0.3, pg.height * 0.3);
-		recty = random(-pg.height * 0.3, pg.height * 0.3);
-	}
-
-	pg.push();
-	if (rectx != undefined) {
-		pg.rect(rectx, recty, pg.width * 0.02, pg.height * 0.1);
-		// Note: rect drawing in WEBGL and 2D might differ in origin corner vs center
-		// defaults: WEBGL rect is center? No, usually corner unless rectMode specified.
-		// However, coordinate system is center (0,0).
-		// Original code used translate(width*0.5, ...). 
-		// We are at center now.
-
-		// Complex rect
-		pg.rect(
-			0.2 * pg.width * cos(rectx),
-			0.2 * pg.width * sin(rectx),
-			pg.width * 0.1 + pg.width * 0.3 * sin(recty),
-			pg.width * 0.1
-		);
-	}
-	pg.pop();
+function triggerNextSceneAll() {
+	const next = (r, list) => {
+		if (r.transition.fading) return;
+		const idx = list.indexOf(r.scene);
+		const nextScene = list[(idx + 1) % list.length];
+		if (nextScene && nextScene !== r.scene) {
+			r.nextScene = nextScene;
+			r.transition.start();
+		}
+	};
+	next(regions.window, Scenes.window);
+	next(regions.dj, Scenes.dj);
+	next(regions.wall, Scenes.wall);
 }
 
 ----
 
-Directory: ./src/.
+Directory: ./src/_archive
 File:      sketch.js
 ---------------------------------
 
@@ -1091,59 +825,394 @@ function renderRects(pg) {
 
 ----
 
+Directory: ./src/.
+File:      controller.html
+---------------------------------
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+	<meta charset="UTF-8">
+	<title>VJ Controller (Layered)</title>
+	<style>
+		body {
+			background: #111;
+			color: #eee;
+			font-family: sans-serif;
+			margin: 0;
+			padding: 10px;
+			display: flex;
+			flex-direction: column;
+			height: 100vh;
+			box-sizing: border-box;
+		}
+
+		h1 {
+			font-size: 16px;
+			margin: 0 0 10px 0;
+			color: #888;
+		}
+
+		/* Main Grid: 4 Columns (Global, Window, DJ, Wall) */
+		.grid-container {
+			display: grid;
+			grid-template-columns: 1fr 1fr 1fr 1fr;
+			gap: 10px;
+			flex: 1;
+			min-height: 0;
+		}
+
+		.column {
+			background: #222;
+			border-radius: 5px;
+			padding: 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+			overflow-y: auto;
+		}
+
+		.column-header {
+			font-weight: bold;
+			color: #aaa;
+			text-align: center;
+			border-bottom: 1px solid #444;
+			padding-bottom: 5px;
+			margin-bottom: 5px;
+		}
+
+		/* Section Headers within Content Columns */
+		.section-label {
+			font-size: 12px;
+			color: #666;
+			margin-top: 5px;
+			text-transform: uppercase;
+		}
+
+		/* Standard Inputs */
+		button {
+			background: #444;
+			color: white;
+			border: none;
+			padding: 8px;
+			border-radius: 4px;
+			cursor: pointer;
+			text-align: left;
+			font-size: 13px;
+		}
+
+		button:hover {
+			background: #555;
+		}
+
+		button.active {
+			background: #00aa00;
+			font-weight: bold;
+		}
+
+		/* Green for Active Scene */
+		button.pending {
+			background: #ff8800;
+			/* Orange for Pending Scene */
+			animation: blink 0.5s infinite alternate;
+		}
+
+		button.active-fx {
+			background: #0088ff;
+			border: 1px solid #fff;
+		}
+
+		/* Blue for Active FX */
+
+		@keyframes blink {
+			from {
+				opacity: 1;
+			}
+
+			to {
+				opacity: 0.7;
+			}
+		}
+
+		/* Radio-like behavior for Scene/Back */
+		.radio-group {
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		}
+
+		/* Global Specifics */
+		.slider-group {
+			background: #1a1a1a;
+			padding: 10px;
+			border-radius: 4px;
+		}
+
+		.slider-group label {
+			display: block;
+			font-size: 12px;
+			margin-bottom: 4px;
+		}
+
+		input[type="range"] {
+			width: 100%;
+		}
+
+		#btn-take {
+			background: #00aa00;
+			color: white;
+			font-size: 18px;
+			font-weight: bold;
+			text-align: center;
+			padding: 20px;
+			margin-top: auto;
+			/* Push to bottom */
+		}
+
+		#btn-take:active {
+			background: #00ff00;
+		}
+
+		.fx-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 5px;
+		}
+	</style>
+</head>
+
+<body>
+	<h1>VJ SYSTEM CONTROLLER v2</h1>
+
+	<div class="grid-container">
+		<!-- Col 1: Global -->
+		<div class="column">
+			<div class="column-header">GLOBAL</div>
+
+			<div class="slider-group">
+				<label>Master Dimmer</label>
+				<input type="range" id="slider-dimmer" min="0" max="100" value="100">
+			</div>
+			<div class="slider-group">
+				<label>Dissolve Speed</label>
+				<input type="range" id="slider-speed" min="0.1" max="2.0" step="0.1" value="0.5">
+			</div>
+			<div class="slider-group">
+				<label>Overlay Opacity</label>
+				<input type="range" id="slider-overlay" min="0" max="100" value="80">
+			</div>
+
+			<div class="section-label">Momentary FX</div>
+			<div class="fx-grid">
+				<button id="btn-q">[Q] Glitch</button>
+				<button id="btn-w">[W] Flash</button>
+				<!-- Flash logic removed from projector but buttons kept as per layout -->
+			</div>
+
+			<button id="btn-take">TAKE (Space)</button>
+		</div>
+
+		<!-- Col 2: Window -->
+		<div class="column" id="col-window">
+			<div class="column-header">WINDOW</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-window-back">
+				<!-- JS Generated -->
+			</div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-window-scene">
+				<!-- JS Generated -->
+			</div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-window-fx">
+				<!-- JS Generated -->
+			</div>
+		</div>
+
+		<!-- Col 3: DJ -->
+		<div class="column" id="col-dj">
+			<div class="column-header">DJ</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-dj-back"></div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-dj-scene"></div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-dj-fx"></div>
+		</div>
+
+		<!-- Col 4: Wall -->
+		<div class="column" id="col-wall">
+			<div class="column-header">WALL</div>
+
+			<div class="section-label">Back (Layer 1)</div>
+			<div class="radio-group" id="controls-wall-back"></div>
+
+			<div class="section-label">Scene (Layer 2)</div>
+			<div class="radio-group" id="controls-wall-scene"></div>
+
+			<div class="section-label">Region FX (Layer 3)</div>
+			<div class="fx-grid" id="controls-wall-fx"></div>
+		</div>
+	</div>
+
+	<script type="module" src="src/controller.js"></script>
+</body>
+
+</html>
+----
+
+Directory: ./src/.
+File:      index.html
+---------------------------------
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>VJ System Launcher</title>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    a {
+      display: block;
+      padding: 20px 40px;
+      margin: 20px;
+      background: #333;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 20px;
+      border: 1px solid #555;
+    }
+
+    a:hover {
+      background: #444;
+    }
+
+    h1 {
+      margin-bottom: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>VJ System Launcher</h1>
+  <a href="projector.html" target="_blank"
+    onclick="window.open('projector.html', 'projector', 'width=1920,height=1080'); return false;">1. Open Projector
+    (Display)</a>
+  <a href="controller.html" target="_blank"
+    onclick="window.open('controller.html', 'controller', 'width=600,height=800'); return false;">2. Open Controller
+    (GUI)</a>
+  <p>※必ずProjectorを先に開き、クリックしてAudioを開始してください。</p>
+</body>
+
+</html>
+----
+
+Directory: ./src/.
+File:      projector.html
+---------------------------------
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>VJ Projector</title>
+	<style>
+		body {
+			padding: 0;
+			margin: 0;
+			overflow: hidden;
+			background-color: #000;
+			cursor: none;
+			/* Hide cursor for VJing */
+		}
+
+		canvas {
+			display: block;
+		}
+	</style>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script>
+</head>
+
+<body>
+	<script type="module" src="src/main.js"></script>
+</body>
+
+</html>
+----
+
 Directory: ./src/src
 File:      config.js
 ---------------------------------
 // Global Configuration
-// 座標・サイズ・設定値の集約
+// 座標・サイズ・設定値の集約定義
 
 export const CONFIG = {
-	// Main Output Canvas (会場へ出る1枚)
+	// Main Output Canvas (会場へ出力される1920x1080の1枚絵 -> 4K 3840x2160)
 	canvas: {
-		width: 1920,
-		height: 1080
+		width: 3840,
+		height: 2160
 	},
 
-	// Layout Definitions (3分割)
+	// Layout Definitions (3分割レイアウト)
+	// 各領域の座標とサイズを定義 (全て2倍にスケールアップ)
 	layout: {
 		// 上部ウィンドウ
 		window: {
-			width: 1386, // Sketch.js: 1386
-			height: 319, // Sketch.js: 319
+			width: 2772, // 1386 * 2
+			height: 638, // 319 * 2
 			x: 0,
 			y: 0
 		},
 		// DJブース (中央)
 		dj: {
-			width: 785, // Sketch.js: 785
-			height: 442, // Sketch.js: 442
+			width: 1570, // 785 * 2
+			height: 884, // 442 * 2
 			x: 0,
-			y: 319
+			y: 638  // 319 * 2
 		},
 		// 壁面 (下部)
 		wall: {
-			width: 1920, // Sketch.js: 1920
-			height: 319, // Sketch.js: 319
+			width: 3840, // 1920 * 2
+			height: 638, // 319 * 2
 			x: 0,
-			y: 761 // Sketch.js: 761
+			y: 1522 // 761 * 2
 		}
 	},
 
-	// Audio Settings
+	// Audio Settings (音響反応設定)
 	audio: {
-		sensitivity: 1.0, // 感度調整
-		beatThreshold: 200, // Beat検出閾値
-		beatCooldown: 15 // フレーム数
+		sensitivity: 1.0,   // 感度調整用の一律ゲイン
+		beatThreshold: 200, // Beat検出のエネルギー閾値
+		beatCooldown: 15    // Beat検出後の不感帯 (フレーム数)
 	},
 
-	// Transition Settings
+	// Transition Settings (シーン切り替え)
 	transition: {
-		duration: 0.5, // 秒
+		duration: 0.5, // フェード時間のデフォルト (秒)
 	},
 
 	// Debug
 	debug: {
-		showHud: false
+		showHud: false // デバッグオーバーレイの表示有無
 	}
 };
 
@@ -1152,14 +1221,15 @@ export const CONFIG = {
 Directory: ./src/src
 File:      controller.js
 ---------------------------------
-// Controller (GUI Logic) - Layered Architecture
+// Controller (GUIロジック) - レイヤーアーキテクチャ対応
+// ブラウザのGUI操作を行い、ProjectorへBroadcastChannelで命令を送る
 
 const channel = new BroadcastChannel('vj_signaling');
 
-// Defines available assets
+// 利用可能なアセットの定義
 const ASSETS = {
 	scenes: [
-		"Main", "Ripple FX", "Cyber", "Universe", "Aggressive", "Original"
+		"Main", "Ripple FX", "Cyber", "Universe", "Aggressive", "Original", "Unified 7"
 	],
 	backs: [
 		{ id: "black", label: "Black" },
@@ -1174,15 +1244,15 @@ const ASSETS = {
 	]
 };
 
-// State
+// 状態管理
 const state = {
-	// Current Active State
+	// 現在のアクティブな状態
 	active: {
 		window: { scene: 0, back: 'black', fx: {} },
 		dj: { scene: 0, back: 'black', fx: {} },
 		wall: { scene: 0, back: 'black', fx: {} }
 	},
-	// Pending State (for Scene only)
+	// 待機中(キュー)の状態 (シーン切り替えのみ使用)
 	pending: {
 		window: null, dj: null, wall: null
 	}
@@ -1197,15 +1267,19 @@ window.onload = function () {
 	updateVisuals();
 };
 
+/**
+ * 領域ごとのUIを生成・セットアップする
+ * @param {string} region 領域ID ('window', 'dj', 'wall')
+ */
 function setupRegionUI(region) {
-	// 1. Back Controls (Immediate)
+	// 1. Back (背景) コントロール (即時切り替え)
 	const backContainer = document.getElementById(`controls-${region}-back`);
 	ASSETS.backs.forEach(b => {
 		const btn = document.createElement('button');
 		btn.innerText = b.label;
 		btn.id = `btn-${region}-back-${b.id}`;
 		btn.onclick = () => {
-			// Immediate switch for Back
+			// Backは即時切り替え
 			state.active[region].back = b.id;
 			channel.postMessage({ type: 'BACK', region, id: b.id });
 			updateVisuals();
@@ -1213,28 +1287,35 @@ function setupRegionUI(region) {
 		backContainer.appendChild(btn);
 	});
 
-	// 2. Scene Controls (Queue & Take)
+	// 2. Scene (シーン) コントロール
 	const sceneContainer = document.getElementById(`controls-${region}-scene`);
 	ASSETS.scenes.forEach((label, i) => {
 		const btn = document.createElement('button');
 		btn.innerText = label;
 		btn.id = `btn-${region}-scene-${i}`;
 		btn.onclick = () => {
-			// Set Pending
-			state.pending[region] = i;
+			// 即時Take (キュー待ちなし)
+			// ユーザー要望によりタップで即切り替えに変更済み
+			state.active[region].scene = i;
+			// state.pending[region] = i; // GUIクリックではpendingを使用しない方針
+			channel.postMessage({
+				type: 'SCENE',
+				region: region,
+				index: i
+			});
 			updateVisuals();
 		};
 		sceneContainer.appendChild(btn);
 	});
 
-	// 3. FX Controls (Toggle)
+	// 3. FX (エフェクト) コントロール (トグルスイッチ)
 	const fxContainer = document.getElementById(`controls-${region}-fx`);
 	ASSETS.regionFx.forEach(fx => {
 		const btn = document.createElement('button');
 		btn.innerText = fx.label;
 		btn.id = `btn-${region}-fx-${fx.id}`;
 		btn.onclick = () => {
-			// Toggle
+			// ON/OFF トグル
 			const current = !!state.active[region].fx[fx.id];
 			state.active[region].fx[fx.id] = !current;
 			channel.postMessage({ type: 'REGION_FX', region, id: fx.id, active: !current });
@@ -1244,9 +1325,12 @@ function setupRegionUI(region) {
 	});
 }
 
+/**
+ * UIの表示状態(ボタンのアクティブ色など)を更新する
+ */
 function updateVisuals() {
 	['window', 'dj', 'wall'].forEach(region => {
-		// Backs
+		// Backボタンの更新
 		ASSETS.backs.forEach(b => {
 			const btn = document.getElementById(`btn-${region}-back-${b.id}`);
 			if (btn) {
@@ -1254,12 +1338,14 @@ function updateVisuals() {
 			}
 		});
 
-		// Scenes
+		// Sceneボタンの更新
 		ASSETS.scenes.forEach((label, i) => {
 			const btn = document.getElementById(`btn-${region}-scene-${i}`);
 			if (btn) {
 				btn.className = '';
+				// アクティブなら'active'
 				if (state.active[region].scene === i) btn.classList.add('active');
+				// 待機中なら'pending' (点滅など)
 				if (state.pending[region] === i && state.pending[region] !== state.active[region].scene) {
 					btn.classList.add('pending');
 					btn.classList.remove('active');
@@ -1267,7 +1353,7 @@ function updateVisuals() {
 			}
 		});
 
-		// FX
+		// FXボタンの更新
 		ASSETS.regionFx.forEach(fx => {
 			const btn = document.getElementById(`btn-${region}-fx-${fx.id}`);
 			if (btn) {
@@ -1277,20 +1363,25 @@ function updateVisuals() {
 	});
 }
 
+/**
+ * TAKE実行 (Spaceキー)
+ * Pending中のシーンを確定させて全員Activeにする
+ * ※現状GUIクリックは即時反映なので、主にキーボード操作用
+ */
 function performTake() {
 	let changed = false;
 	['window', 'dj', 'wall'].forEach(region => {
-		// Use Pending if set, otherwise Active (Repeat)
+		// Pendingがあればそれを、なければ現在のActiveを再指定
 		const targetIndex = state.pending[region] !== null ? state.pending[region] : state.active[region].scene;
 
-		// Send command
+		// 送信
 		channel.postMessage({
 			type: 'SCENE',
 			region: region,
 			index: targetIndex
 		});
 
-		// Update Active / Clear Pending
+		// 状態更新
 		state.active[region].scene = targetIndex;
 		state.pending[region] = null;
 		changed = true;
@@ -1301,8 +1392,11 @@ function performTake() {
 	}
 }
 
+/**
+ * グローバルスライダーやキーボードショートカットの設定
+ */
 function setupGlobalControls() {
-	// Sliders
+	// スライダー設定
 	const bindSlider = (id, paramName, scale = 1) => {
 		document.getElementById(id).oninput = (e) => {
 			channel.postMessage({
@@ -1316,29 +1410,31 @@ function setupGlobalControls() {
 	bindSlider('slider-speed', 'dissolveDuration', 1);
 	bindSlider('slider-overlay', 'overlayOpacity', 0.01);
 
-	// Take
+	// TAKEボタン
 	document.getElementById('btn-take').onclick = performTake;
 
-	// Global FX Buttons (Momentary)
+	// グローバルモーメンタリFX (押している間だけON)
 	const fxs = { 'btn-q': 'q', 'btn-w': 'w' };
 	for (let id in fxs) {
 		let key = fxs[id];
 		let btn = document.getElementById(id);
 		const start = () => { channel.postMessage({ type: 'FX_STATE', key, active: true }); btn.classList.add('active-fx'); };
 		const end = () => { channel.postMessage({ type: 'FX_STATE', key, active: false }); btn.classList.remove('active-fx'); };
+		// マウス長押し対応
 		btn.onmousedown = start; btn.onmouseup = end; btn.onmouseleave = end;
 	}
 
-	// Keys
+	// キーボードイベントハンドラ
 	window.addEventListener('keydown', (e) => {
 		if (e.key === ' ' || e.code === 'Space') {
 			e.preventDefault();
 			performTake();
+			// ビジュアルフィードバック
 			const btn = document.getElementById('btn-take');
 			btn.style.background = '#fff';
 			setTimeout(() => btn.style.background = '', 100);
 		}
-		// ... (Momentary keys same as before)
+		// ... (モーメンタリキーなどの追加実装があればここ)
 	});
 }
 
@@ -1348,14 +1444,14 @@ Directory: ./src/src/engine
 File:      audio.js
 ---------------------------------
 // Audio Engine
-// Mic入力, FFT解析, Beat検出, 特徴量抽出
+// マイク入力, FFT解析, Beat検出, 特徴量抽出を担当
 
 import { CONFIG } from '../config.js';
 
 let mic, fft;
 let isStarted = false;
 
-// Beat Detection State
+// Beat Detection State (ビート検出用変数)
 let beatState = {
 	kick: false,
 	snare: false,
@@ -1364,21 +1460,43 @@ let beatState = {
 };
 
 export const Audio = {
+	/**
+	 * オーディオシステムの初期化
+	 * p5.soundのオブジェクトを生成する
+	 */
 	init() {
 		// p5.AudioIn / p5.FFT は p5.sound ライブラリ依存
 		// グローバルに p5 インスタンスがある前提 (index.htmlで読み込み済み)
 		mic = new p5.AudioIn();
-		fft = new p5.FFT(0.8, 1024); // smooth, bins
+		// 入力が非常に大きい場合を想定してゲインを下げる
+		// ハードウェア入力レベルが高いとクリップするため、ソフトウェアで減衰させる
+		mic.start();
+		mic.amp(0.1); // 大音量対策: かなり下げる
+
+		fft = new p5.FFT(0.8, 1024); // smoothing: 0.8, bins: 1024
 		fft.setInput(mic);
 	},
 
-	// ユーザーアクションで呼ぶ
+	// ユーザーアクションで呼ぶ (ブラウザの自動再生ポリシー対策)
 	start() {
 		if (!isStarted) {
-			userStartAudio(); // p5 function
-			mic.start();
+			console.log("Audio.start() called");
+			userStartAudio().then(() => {
+				console.log("userStartAudio promise resolved");
+			}).catch(e => {
+				console.warn("userStartAudio promise rejected", e);
+			});
+
+			// mic.start() は init で呼んでいるが、resumeが必要な場合もあるため念のため
+			if (getAudioContext().state !== 'running') {
+				getAudioContext().resume().then(() => {
+					console.log("AudioContext resumed");
+				});
+			}
+
+			// 強制的に開始フラグを立てる (画面遷移を優先)
 			isStarted = true;
-			console.log("Audio Engine Started");
+			console.log("Audio Engine Started (Flag Set)");
 		}
 	},
 
@@ -1386,34 +1504,65 @@ export const Audio = {
 		return isStarted;
 	},
 
-	// 毎フレーム呼んでデータを取得
+	/**
+	 * 毎フレーム呼び出して現在のオーディオ特徴量を取得する
+	 * @returns {Object} 解析結果 (スペクトラム, 音量, 周波数帯域エネルギー, 重心, ビート判定)
+	 */
 	analyze() {
 		if (!isStarted) {
-			// 安全な空データを返す
+			// 安全な空データを返す (クラッシュ防止)
 			return {
 				spectrum: new Array(128).fill(0),
-				energy: { bass: 0, mid: 0, treble: 0 },
+				energy: { bass: 0, mid: 0, treble: 0, lowMid: 0, highMid: 0 },
 				level: 0,
 				centroid: 0,
 				beat: { kick: false, snare: false }
 			};
 		}
 
-		const spectrum = fft.analyze(); // 0-255
-		const level = mic.getLevel(); // 0-1.0
+		// 値のサニタイズ用ヘルパー
+		const sanitize = (val, max = 255) => {
+			if (!Number.isFinite(val)) return 0;
+			return Math.min(Math.max(val, 0), max);
+		};
 
-		const bass = fft.getEnergy("bass");
-		const lowMid = fft.getEnergy("lowMid");
-		const mid = fft.getEnergy("mid");
-		const highMid = fft.getEnergy("highMid");
-		const treble = fft.getEnergy("treble");
 
-		const centroid = fft.getCentroid();
+		const rawSpectrum = fft.analyze(); // 0-255の配列
 
-		// Beat Detection (Simple)
+		// 小さい音でも色が出るように、非線形スケーリングをかける
+		// pow(x, 0.5) のようにして小さい値をブーストしつつ、大きい値は圧縮する
+		// 同時にサニタイズも行う
+		const boost = (val) => {
+			if (!Number.isFinite(val)) return 0;
+			let v = Math.min(Math.max(val, 0), 255);
+			// 0-255 -> 0.0-1.0 -> pow -> 0-255
+			let normalized = v / 255.0;
+			// 0.6乗して持ち上げる (小さい値ほど大きくなる)
+			return Math.pow(normalized, 0.6) * 255;
+		};
+
+		// スペクトラム配列のサニタイズとブースト
+		const spectrum = rawSpectrum.map(v => boost(v));
+
+		const rawLevel = mic.getLevel(); // 0-1.0の振幅レベル
+		const level = sanitize(rawLevel, 1.0);
+
+		// 周波数帯域ごとのエネルギー取得 (0-255)
+		// ここもブーストして、小さい音でも反応しやすくする
+		const bass = boost(fft.getEnergy("bass"));
+		const lowMid = boost(fft.getEnergy("lowMid"));
+		const mid = boost(fft.getEnergy("mid"));
+		const highMid = boost(fft.getEnergy("highMid"));
+		const treble = boost(fft.getEnergy("treble"));
+
+		const centroid = sanitize(fft.getCentroid(), 20000); // 20kHz max
+
+		// Beat Detection (簡易版)
+		// 設定された感度と閾値に基づいてキック(低音ビート)を検出
 		const kickThresh = CONFIG.audio.beatThreshold * CONFIG.audio.sensitivity;
 		let isKick = false;
 
+		// クールダウン(kickTimer)が0かつ閾値を超えたらビートと判定
 		if (bass > kickThresh && beatState.kickTimer <= 0) {
 			isKick = true;
 			beatState.kickTimer = CONFIG.audio.beatCooldown;
@@ -1421,7 +1570,7 @@ export const Audio = {
 			if (beatState.kickTimer > 0) beatState.kickTimer--;
 		}
 
-		// Snare (Mid/High spike)
+		// Snare (Mid/High spike) - スネア検出
 		let isSnare = false;
 		if (highMid > kickThresh * 0.8 && beatState.snareTimer <= 0) {
 			isSnare = true;
@@ -1433,7 +1582,7 @@ export const Audio = {
 		return {
 			spectrum,
 			level,
-			energy: { bass, mid: mid, treble, lowMid, highMid },
+			energy: { bass, mid, treble, lowMid, highMid },
 			centroid,
 			beat: { kick: isKick, snare: isSnare }
 		};
@@ -1446,9 +1595,11 @@ Directory: ./src/src/engine
 File:      back_registry.js
 ---------------------------------
 // Background Registry
-// Layer 1: The foundation visual
+// Layer 1: The foundation visual (背景レイヤー)
+// 最背面で描画され、シーンの雰囲気を決定づける
 
 export const BackRegistry = {
+	// 完全な黒 (デフォルト)
 	black: {
 		name: "Black",
 		render(pg, ctx) {
@@ -1457,11 +1608,12 @@ export const BackRegistry = {
 			pg.pop();
 		}
 	},
+	// 青系グラデーション
 	blue_grad: {
 		name: "Blue Grad",
 		render(pg, ctx) {
 			pg.push();
-			// Simple linear gradient
+			// 単純な線形グラデーション
 			pg.noStroke();
 			for (let y = 0; y <= pg.height; y += 10) {
 				let inter = map(y, 0, pg.height, 0, 1);
@@ -1473,39 +1625,51 @@ export const BackRegistry = {
 			pg.pop();
 		}
 	},
+	// 赤系グラデーション + ラジアルライト
 	red_grad: {
 		name: "Red Grad",
 		render(pg, ctx) {
 			pg.push();
 			pg.noStroke();
-			let c1 = color(50, 0, 0);
-			let c2 = color(100, 0, 0);
+			let c1 = color(50, 0, 0);   // 暗い赤
+			let c2 = color(100, 0, 0);  // 明るい赤
 			pg.fill(c1);
 			pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
-			// Radial light
+			// 中央の光
 			pg.fill(c2);
 			pg.ellipse(0, 0, pg.width, pg.height);
 			pg.pop();
 		}
 	},
+	// レトロなワイヤーフレームグリッド床
 	grid: {
 		name: "Retro Grid",
 		render(pg, ctx) {
 			pg.push();
-			pg.background(20, 0, 20); // Dark Purple base
-			pg.stroke(0, 255, 200, 50);
-			pg.strokeWeight(1);
+			pg.background(20, 0, 20); // ダークパープル背景
+			pg.stroke(0, 255, 200, 50); // シアン色の線
+			pg.strokeWeight(3); // 1->3 (4K)
 
-			// Moving floor grid
+			// 手前に流れてくる床グリッドアニメーション
 			let t = ctx.time;
-			pg.rotateX(PI / 3);
-			pg.translate(0, -100 + (t * 50) % 100);
+			// pg.rotateX(PI / 3); // 3D回転を削除 (2D化)
 
-			for (let x = -1000; x < 1000; x += 100) {
-				pg.line(x, -1000, x, 1000);
+			// 疑似的な奥行きを作る代わりに、単純なトップダウンの移動グリッドにする
+			// または、台形描画で擬似3Dにする手法もあるが、軽量化優先で平面グリッドとする
+			let offsetY = (t * 50) % 100;
+			pg.translate(0, offsetY);
+
+			// グリッド描画範囲 (画面より少し広めに描画)
+			const w = pg.width;
+			const h = pg.height;
+
+			// 縦線
+			for (let x = -w / 2 - 100; x < w / 2 + 100; x += 100) {
+				pg.line(x, -h / 2 - 100, x, h / 2 + 100);
 			}
-			for (let z = -1000; z < 1000; z += 100) {
-				pg.line(-1000, z, 1000, z);
+			// 横線
+			for (let y = -h / 2 - 100; y < h / 2 + 100; y += 100) {
+				pg.line(-w / 2 - 100, y - offsetY, w / 2 + 100, y - offsetY);
 			}
 			pg.pop();
 		}
@@ -1527,10 +1691,11 @@ export const Layout = {
 	createCanvases() {
 		const { window, dj, wall } = CONFIG.layout;
 
+
 		// Note: global 'createGraphics' and 'WEBGL' are from p5.js
-		const gWindow = createGraphics(window.width, window.height, WEBGL);
-		const gDJ = createGraphics(dj.width, dj.height, WEBGL);
-		const gWall = createGraphics(wall.width, wall.height, WEBGL);
+		const gWindow = createGraphics(window.width, window.height);
+		const gDJ = createGraphics(dj.width, dj.height);
+		const gWall = createGraphics(wall.width, wall.height);
 
 		return { gWindow, gDJ, gWall };
 	},
@@ -1561,30 +1726,35 @@ Directory: ./src/src/engine
 File:      region_fx.js
 ---------------------------------
 // Region FX Registry
-// Layer 3: Post-processing effects applied per region
+// Layer 3: Post-processing effects applied per region (領域ごとのポストプロセス)
+// シーン描画後に、その領域全体に対して適用される
 
 export const RegionFXRegistry = {
+	// 色階調の反転
 	invert: {
 		name: "Invert",
 		apply(pg, ctx) {
 			pg.filter(INVERT);
 		}
 	},
+	// RGBずらし (簡易版)
 	rgb_shift: {
 		name: "RGB Shift",
 		apply(pg, ctx) {
-			// Manual RGB shift hard to do efficiently in p5 WEBGL without Shader.
-			// Using simple Noise tint shift fallback or just Threshold for now as p5 filters are limited.
-			// Let's do THRESHOLD for "Glitchy" look as standard p5 filter.
+			// WebGLモードでのp5.js標準filter機能は限定的
+			// 本格的なRGB ShiftにはShaderが必要だが、ここでは簡易的なThresholdで代用
+			// グリッチテイストの演出として使用
 			pg.filter(THRESHOLD, 0.5);
 		}
 	},
+	// 走査線エフェクト
 	scanline: {
 		name: "Scanline",
 		apply(pg, ctx) {
 			pg.push();
-			pg.stroke(0, 150);
+			pg.stroke(0, 150); // 半透明の黒線
 			pg.strokeWeight(2);
+			// 画面全体に横線を引く
 			for (let y = -pg.height / 2; y < pg.height / 2; y += 4) {
 				pg.line(-pg.width / 2, y, pg.width / 2, y);
 			}
@@ -1599,24 +1769,32 @@ Directory: ./src/src/engine
 File:      transition.js
 ---------------------------------
 // Transition Engine
-// Scene間のディゾルブ遷移を管理する
+// Scene間のディゾルブ遷移(クロスフェード)を管理するクラス
 
 import { CONFIG } from '../config.js';
 
 export class TransitionManager {
 	constructor() {
-		this.fading = false;
-		this.startTime = 0;
-		this.duration = CONFIG.transition.duration;
-		this.progress = 0; // 0.0 -> 1.0
+		this.fading = false;  // 遷移中かどうかフラグ
+		this.startTime = 0;   // 遷移開始時刻
+		this.duration = CONFIG.transition.duration; // 遷移にかかる時間(秒)
+		this.progress = 0;    // 進捗率 0.0 -> 1.0
 	}
 
+	/**
+	 * 遷移を開始する
+	 */
 	start() {
 		this.fading = true;
 		this.startTime = millis() / 1000;
 		this.progress = 0;
 	}
 
+	/**
+	 * 遷移状態を更新する (毎フレーム呼び出し)
+	 * @param {number} t 現在時刻 (秒)
+	 * @returns {number} 現在の進捗率 (0.0 - 1.0)
+	 */
 	update(t) {
 		if (!this.fading) return 0;
 
@@ -1626,11 +1804,14 @@ export class TransitionManager {
 
 		if (this.progress >= 1.0) {
 			this.fading = false;
-			return 1.0; // Complete
+			return 1.0; // 完了
 		}
 		return this.progress;
 	}
 
+	/**
+	 * 遷移を強制停止・リセットする
+	 */
 	stop() {
 		this.fading = false;
 		this.progress = 0;
@@ -1648,12 +1829,18 @@ File:      beat_ripple.js
 export class BeatRippleManager {
 	constructor() {
 		this.ripples = [];
-		this.maxRipples = 20;
+		this.maxRipples = 20; // 最大同時表示数
 	}
 
+	/**
+	 * 波紋を発生させる
+	 * @param {number} x 発生位置X
+	 * @param {number} y 発生位置Y
+	 */
 	spawn(x, y) {
+		// 上限を超えたら古いものを削除
 		if (this.ripples.length >= this.maxRipples) {
-			this.ripples.shift(); // 古いものを削除
+			this.ripples.shift();
 		}
 
 		this.ripples.push({
@@ -1662,8 +1849,8 @@ export class BeatRippleManager {
 			size: 10,
 			alpha: 255,
 			hue: random(0, 360), // ランダムな色相
-			speed: random(10, 20),
-			maxSize: 1000 // 画面外まで
+			speed: random(10, 20), // 広がる速度
+			maxSize: 1000 // 最大サイズ(画面外まで)
 		});
 	}
 
@@ -1671,13 +1858,14 @@ export class BeatRippleManager {
 		for (let i = this.ripples.length - 1; i >= 0; i--) {
 			let r = this.ripples[i];
 
-			// 拡大
+			// 拡大処理
 			r.size += r.speed;
 
-			// フェードアウト (サイズが大きくなるにつれて、または時間経過)
-			// ここではサイズベースで薄くする
+			// フェードアウト
+			// サイズが大きくなるにつれて透明にする map(current, min, max, start, stop)
 			r.alpha = map(r.size, 0, r.maxSize, 255, 0);
 
+			// 完全に消えるか最大サイズを超えたら削除
 			if (r.alpha <= 0 || r.size > r.maxSize) {
 				this.ripples.splice(i, 1);
 			}
@@ -1688,16 +1876,18 @@ export class BeatRippleManager {
 		pg.push();
 		pg.noFill();
 		pg.strokeWeight(3);
-		// HSBモード推奨だが、pgの現在のモードに依存する。
-		// ここでは安全にcolor()を使うか、呼び出し元でColorModeを設定済みと想定するか。
-		// DJ scene等はHSB設定していない場合もあるので、push/pop内で設定する。
+
+		// 色空間設定
+		// HSBモード(360, 255, 255)で描画する
+		// DJ scene等ではRGBの場合があるため、ここで明示的にHSBへ切り替える
 		pg.colorMode(HSB, 360, 255, 255, 255);
 
 		for (let r of this.ripples) {
+			// メインのリング
 			pg.stroke(r.hue, 200, 255, r.alpha);
 			pg.ellipse(r.x, r.y, r.size, r.size);
 
-			// 二重リング
+			// 内側のセカンダリリング (エコー表現)
 			pg.stroke(r.hue, 200, 255, r.alpha * 0.5);
 			pg.ellipse(r.x, r.y, r.size * 0.7, r.size * 0.7);
 		}
@@ -1708,11 +1898,78 @@ export class BeatRippleManager {
 ----
 
 Directory: ./src/src/fx
+File:      flash.js
+---------------------------------
+// FX: Flash & Vocal Overlay
+// オーディオ反応によるフラッシュとオーバーレイ効果
+
+/**
+ * キック（低音）に反応して画面をフラッシュさせる
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Object} audio Audio解析データ
+ */
+export function flashOnKick(pg, audio) {
+	let bassEnergy = audio.energy.bass; // 0 - 255
+
+	// エネルギー閾値(200)を超えたら画面を白く飛ばす（フラッシュ）
+	if (bassEnergy > 200) {
+		pg.push();
+		pg.noStroke();
+
+		// bassEnergyに応じて不透明度をマッピング (50-200)
+		let alpha = map(bassEnergy, 200, 255, 50, 200);
+
+		pg.fill(255, alpha);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, pg.width, pg.height);
+		pg.pop();
+	}
+}
+
+/**
+ * ボーカル帯域（中音）に反応して色を変化させるオーバーレイ
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Object} audio Audio解析データ
+ */
+export function drawVocalOverlay(pg, audio) {
+	// ボーカルは主に中音域 (mid / highMid)
+	let vocalEnergy = audio.energy.mid;
+
+	// 音の「重心」(spectral centroid)を取得。高い声なら数値が高くなる
+	let centroid = audio.centroid || 0;
+
+	if (vocalEnergy > 100) {
+		pg.push();
+		pg.colorMode(HSB, 360, 100, 100, 100);
+		pg.noStroke();
+
+		// 重心を色相（Hue）にマッピング
+		// Centroidは概ね 500Hz(低) ~ 5000Hz(高) の範囲を変動する
+		let hueVal = map(centroid, 500, 5000, 0, 360);
+		let constrainedHue = constrain(hueVal, 0, 360);
+
+		// 画面全体に薄く色を重ねる (Tint)
+		pg.fill(constrainedHue, 80, 100, 20);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, pg.width, pg.height);
+
+		pg.pop();
+	}
+}
+
+----
+
+Directory: ./src/src/fx
 File:      noise.js
 ---------------------------------
-// FX: Noise
-// sketch.js から移植
+// FX: Random Noise & Gauss
+// ランダムなノイズや粒子を生成するエフェクト
 
+/**
+ * ランダムノイズ (グリッチ) を描画
+ * 画面上のランダムな矩形領域に白いノイズを重ねる
+ * @param {p5.Graphics} pg 描画対象
+ */
 export function drawRandomNoise(pg) {
 	// 5%の確率でノイズ発生
 	if (random(1) < 0.05) {
@@ -1732,20 +1989,50 @@ export function drawRandomNoise(pg) {
 	}
 }
 
+/**
+ * ランダムガウス粒子を描画
+ * randomGaussian() を使用して中心に密集する光の粒子を生成する
+ * @param {p5.Graphics} pg 描画対象
+ */
+export function drawRandomGauss(pg) {
+	pg.push();
+	pg.noStroke();
+	pg.fill(200, 255, 200, 50); // 薄い緑色で神秘的な雰囲気
+
+	// 毎フレーム数個生成
+	for (let i = 0; i < 3; i++) {
+		// ガウス分布（平均0, 標準偏差 width/6）
+		// 中心付近に集まりやすく、たまに遠くに出る分布になる
+		let x = randomGaussian(0, pg.width / 6);
+		let y = randomGaussian(0, pg.height / 6);
+		let r = random(5, 15);
+
+		pg.ellipse(x, y, r, r);
+	}
+	pg.pop();
+}
+
 ----
 
 Directory: ./src/src/fx
 File:      overlay.js
 ---------------------------------
 // FX: Overlay (Vocal colors, etc.)
-// sketch.js から移植
+// オーバーレイエフェクト (ボーカルに反応する色変化など)
 
+/**
+ * ボーカル帯域に反応して画面色を変化させる
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Object} ctx グローバルコンテキスト(audio含む)
+ */
 export function drawVocalOverlay(pg, ctx) {
 	const { energy, centroid } = ctx.audio;
 	// ボーカルは主に中音域 (mid)
 	let vocalEnergy = energy.mid;
 
-	if (vocalEnergy > 100) {
+	// エネルギーが閾値を超えたら発動
+	// 小さい音でも反応するように閾値を下げる (100 -> 20)
+	if (vocalEnergy > 20) {
 		pg.push();
 		pg.colorMode(HSB, 360, 100, 100, 100);
 		pg.noStroke();
@@ -1757,13 +2044,18 @@ export function drawVocalOverlay(pg, ctx) {
 		// 画面全体に薄く色を重ねる
 		pg.fill(constrainedHue, 80, 100, 20);
 		pg.rectMode(CENTER);
-		// Note: pgはWEBGLでcenter originなのでこれで全体覆う
+		// Note: pgはWEBGLモード(center origin)なのでこれで全体を覆える
 		pg.rect(0, 0, pg.width, pg.height);
 
 		pg.pop();
 	}
 }
 
+/**
+ * キック(低音)に反応して画面をフラッシュさせる
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Object} ctx グローバルコンテキスト
+ */
 export function flashOnKick(pg, ctx) {
 	const { energy } = ctx.audio;
 	let bassEnergy = energy.bass;
@@ -1785,35 +2077,52 @@ Directory: ./src/src/fx
 File:      ripple.js
 ---------------------------------
 // FX: Ripple & Wide Colorful Visuals
-// sketch.js から移植 + Optimized
+// 波紋と広がるカラフルなビジュアル (最適化済み)
 
-export function renderWideColorfulVisual(pg, spectrum, t) {
+/**
+ * バブルウェーブ (Wide Symmetrical): 中心から横に広がる波紋
+ * User's preferred visual style
+ * @param {p5.Graphics} pg 
+ * @param {Array} spectrum 
+ * @param {number} t 
+ */
+export function renderBubbleWave(pg, spectrum, t) {
 	pg.push();
 	pg.colorMode(HSB, 360, 100, 100, 100);
 	pg.noStroke();
 
-	let len = spectrum.length;
-	// Optimization: Reduce range significantly. High frequencies often just add noise/load.
-	let range = len / 4;
+	// Fallback Animation (無音時でも何か表示する)
+	let tBase = t * 0.5;
+	for (let j = 0; j < 5; j++) {
+		pg.fill((t * 20 + j * 60) % 360, 50, 100, 30);
+		// 画面全体に散らす
+		// (tBase + j*0.2)%1.0 -> 0.0 ~ 1.0
+		// これを -width/2 ~ width/2 にマッピング
+		let bx = map((tBase + j * 0.2) % 1.0, 0, 1, -pg.width / 2, pg.width / 2);
+		let by = sin(t * 2 + j) * pg.height * 0.2;
+		pg.ellipse(bx, by, 50);
+	}
 
-	let i = 0;
-	while (i < range) {
+	let len = spectrum.length;
+	let range = len / 3; // ユーザースニペットに合わせる
+
+	// 安全なループ: 中心から外側へ
+	// spectrum loop
+	for (let i = 0; i < range;) {
 		let val = spectrum[i];
 
-		// Optimization: Increase base step size (4 -> 8)
-		// Loud sounds (val high) will still have large steps.
-		let dynamicStep = 8 + floor(val / 6);
+		// 動的ステップ (ユーザーロジック再現)
+		let dynamicStep = 4 + Math.floor(val / 8);
 
-		// Optimization: Raise threshold (20 -> 30)
-		if (val < 30) {
-			i += 8; // Skip faster
+		if (val < 2) {
+			i += 4; // Skip small signals
 			continue;
 		}
 
-		// X座標: 中心から外側へ広がるようにマッピング
+		// X座標: 中心から外側へ広がる (0 ~ width/2)
 		let xOffset = map(i, 0, range, 0, pg.width / 2);
 
-		// Y座標
+		// Y座標: 波の動き
 		let yOffset = map(val, 0, 255, 0, pg.height / 2);
 		let y = sin(t * 1.5 + i * 0.1) * (pg.height * 0.05) + (i % 2 === 0 ? -1 : 1) * yOffset * 0.2;
 
@@ -1823,44 +2132,261 @@ export function renderWideColorfulVisual(pg, spectrum, t) {
 		// 色
 		let hue = (map(i, 0, range, 180, 360) + t * 20) % 360;
 
-		// 左右対称に描画
+		// 左右対称描画
 		drawRipple(pg, -xOffset, y, r, hue, val);
 		if (xOffset > 0) {
 			drawRipple(pg, xOffset, y, r, hue, val);
 		}
 
-		// 次のインデックスへ進む
+		// 次へ
 		i += dynamicStep;
 	}
 	pg.pop();
 }
 
+/**
+ * スペクトラムに基づいて広がる波紋を描画 (Legacy/Backup)
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Array} spectrum 周波数スペクトラム配列
+ * @param {number} t 時間
+ */
+export function renderWideColorfulVisual(pg, spectrum, t) {
+	pg.push();
+	pg.colorMode(HSB, 360, 100, 100, 100);
+	pg.noStroke();
+
+	let len = spectrum.length;
+	let range = len / 4; // 256
+
+	// 安全策: forループで回数制限
+	for (let i = 0; i < range; i += 4) {
+		let val = spectrum[i];
+
+		if (val < 2) continue;
+
+		// X座標: 中心から外側へ広がるようにマッピング
+		let xOffset = map(i, 0, range, 0, pg.width / 2);
+
+		// Y座標
+		let yOffset = map(val, 0, 255, 0, pg.height / 2);
+		let y = sin(t * 1.5 + i * 0.1) * (pg.height * 0.05) + (i % 2 === 0 ? -1 : 1) * yOffset * 0.2;
+
+		// サイズ (4K対応)
+		let r = map(val, 0, 255, 20, 400); // 最小サイズも確保
+
+		// 色
+		let hue = (map(i, 0, range, 0, 720) + t * 50) % 360;
+
+		// 左右対称に描画
+		drawRipple(pg, -xOffset, y, r, hue, val);
+		if (xOffset > 0) {
+			drawRipple(pg, xOffset, y, r, hue, val);
+		}
+	}
+	pg.pop();
+}
+
+/**
+ * 個別の波紋を描画するヘルパー (軽量版)
+ */
 function drawRipple(pg, x, y, r, hue, energy) {
 	pg.push();
 	pg.translate(x, y);
 
-	// 1. 中心（コア）
-	pg.noStroke();
-	pg.fill(hue, 90, 100, 40);
-	pg.ellipse(0, 0, r * 0.4);
+	// 軽量化: シンプルな楕円描画に戻す (4K負荷対策)
 
-	if (energy > 100) {
-		pg.fill(hue, 60, 100, 80);
-		pg.ellipse(0, 0, r * 0.15);
+	// Core
+	pg.noStroke();
+	pg.fill(hue, 80, 100, 50);
+	pg.ellipse(0, 0, r * 0.5);
+
+	// Core Bright
+	if (energy > 120) {
+		pg.fill(hue, 0, 100, 100);
+		pg.ellipse(0, 0, r * 0.2);
 	}
 
-	// 2. 波紋 (リング)
+	// Rings
 	pg.noFill();
-	pg.strokeWeight(2);
+	pg.strokeWeight(4);
 
-	let rings = 3;
-	if (energy > 150) rings = 5;
+	let rings = 2; // リング数制限
+	if (energy > 180) rings = 3;
 
 	for (let i = 1; i <= rings; i++) {
-		let alpha = map(i, 1, rings, 80, 0);
+		let alpha = map(i, 1, rings, 100, 30);
 		pg.stroke(hue, 90, 100, alpha);
-		let ringR = r * 0.4 + (r * 0.6 * i);
+		let ringR = r * 0.5 + (r * 0.5 * i);
 		pg.ellipse(0, 0, ringR, ringR);
+	}
+
+	pg.pop();
+}
+
+----
+
+Directory: ./src/src/fx
+File:      shapes.js
+---------------------------------
+// FX: Shapes (Wave, Rects, Pulse)
+// 幾何学図形エフェクト (波、矩形、パルス)
+
+let l = 1200; // 波の長さパラメータ 400->1200
+let size = 1.0; // 0.5 -> 1.0
+let rectx, recty; // 矩形の位置を保持
+
+/**
+ * 中心で脈動する円を描画
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Array} spectrum スペクトラム
+ */
+export function renderCenterPulse(pg, spectrum) {
+	pg.push();
+	pg.noFill();
+	pg.strokeWeight(3); // 1 -> 3
+	pg.stroke(255);
+
+	// pg.scale(0.5); // 4K用にスケールダウン解除
+
+	// 特定の周波数帯域のエネルギーを取得
+	let beat = spectrum[125] || 0;
+	let bass = spectrum[30] || 0;
+
+	// 音に合わせてサイズ変化
+	pg.ellipse(beat * 0.05, 0, pg.height * 1.0);
+	pg.ellipse(0, beat * 0.05, pg.height * 1.0);
+	pg.ellipse(-bass * 0.05, 0, pg.height * 1.0);
+	pg.ellipse(0, -bass * 0.05, pg.height * 1.0);
+	pg.ellipse(0, 0, pg.height * 1.0);
+
+	// ゆっくり回転
+	pg.rotate(frameCount * 0.01);
+	pg.pop();
+}
+
+/**
+ * 複合シェイプ描画 (波または矩形)
+ * 音の中域エネルギーに応じて描画内容を切り替える
+ * @param {p5.Graphics} pg 描画対象
+ * @param {Array} spectrum スペクトラム
+ */
+export function renderShapes(pg, spectrum) {
+	let mid = spectrum[50] || 0;
+	pg.push();
+	// pg.scale(0.5); // 4K用にスケールダウン解除
+
+	if (mid > 90) {
+		renderTheWave(pg, spectrum);
+	} else if (mid > 40 && mid < 60) {
+		renderRects(pg);
+	}
+	pg.pop();
+}
+
+/**
+ * 曲線波形を描画
+ */
+function renderTheWave(pg, spectrum) {
+	pg.noFill();
+	pg.push();
+	pg.rotate(frameCount * 0.001);
+
+	let z = (frameCount % 500) / 500;
+	for (let i = 0; i < 6; i++) {
+		let n = floor(random(1, 3)) * random([-1, 1]); // 波の数
+		let h = random(5, l / 6); // 高さ
+		h *= -sq(2 * z - 1) + 1; // 減衰関数
+
+		pg.stroke(i * 100, 160); // alpha 80 -> 160 (Contrast)
+		pg.strokeWeight(i * 2); // default -> i * 2
+
+		let val = spectrum[i] || 0;
+		renderMakeWave(pg, n, val * size, val / 100);
+	}
+	pg.pop();
+}
+
+/**
+ * 波形を実際に頂点で描画する
+ */
+function renderMakeWave(pg, n, h, sp) {
+	pg.push();
+	let t = (TWO_PI * (frameCount % 500)) / 500;
+	pg.beginShape();
+	for (let x = -l / 2; x < l / 2; x++) {
+		let z = map(x, -l / 2, l / 2, 0, 1);
+		let alpha = -sq(2 * z - 1) + 1;
+		let off = sin((n * TWO_PI * (x + l / 2)) / l + sp * t) * h * alpha;
+		pg.curveVertex(x, off);
+	}
+	pg.endShape();
+	pg.pop();
+}
+
+/**
+ * ランダムに矩形を描画
+ */
+function renderRects(pg) {
+	pg.fill(255);
+
+	// 低頻度で位置を更新
+	if (frameCount % 14 == 0) {
+		rectx = random(-pg.height * 0.3, pg.height * 0.3);
+		recty = random(-pg.height * 0.3, pg.height * 0.3);
+	}
+
+	pg.push();
+	if (rectx != undefined) {
+		pg.rect(rectx, recty, pg.width * 0.02, pg.height * 0.1);
+
+		// 複雑な幾何学形状
+		pg.rect(
+			0.2 * pg.width * cos(rectx),
+			0.2 * pg.width * sin(rectx),
+			pg.width * 0.1 + pg.width * 0.3 * sin(recty),
+			pg.width * 0.1
+		);
+	}
+	pg.pop();
+}
+
+----
+
+Directory: ./src/src/fx
+File:      unified.js
+---------------------------------
+/**
+ * FX: Unified 7 (Placeholder)
+ * 全体に反映される幾何学的オーバーレイ
+ */
+export function renderUnified7(pg, spectrum, t) {
+	pg.push();
+	pg.noFill();
+	pg.strokeWeight(2);
+	pg.rectMode(CENTER);
+
+	let len = spectrum.length;
+	let bass = spectrum[10];
+
+	// 中央から広がる矩形
+	for (let i = 0; i < 5; i++) {
+		let size = (t * 50 + i * 100) % (pg.width * 1.5);
+		let alpha = map(size, 0, pg.width, 255, 0);
+
+		pg.stroke(0, 255, 255, alpha); // Cyan
+		pg.rect(0, 0, size, size * 0.5); // 横長
+
+		pg.stroke(255, 0, 255, alpha); // Magenta
+		pg.rect(0, 0, size * 0.9, size * 0.45);
+	}
+
+	// 回転するライン
+	if (bass > 150) {
+		pg.stroke(255, 200);
+		let angle = t * 2;
+		let r = pg.height * 0.4;
+		pg.line(cos(angle) * r, sin(angle) * r, cos(angle + PI) * r, sin(angle + PI) * r);
+		pg.line(cos(angle + HALF_PI) * r, sin(angle + HALF_PI) * r, cos(angle - HALF_PI) * r, sin(angle - HALF_PI) * r);
 	}
 
 	pg.pop();
@@ -1872,11 +2398,15 @@ Directory: ./src/src/fx
 File:      wave.js
 ---------------------------------
 // FX: Wave and Particles
-// sketch.js から移植
+// 波形と粒子の描画エフェクト
 
-let l = 400; // Wave length from sketch.js
+let l = 400; // 波の長さ
 let size = 0.5;
 
+/**
+ * ランダムガウス粒子を描画 (重複機能だが、個別にインポート可能なように定義)
+ * @param {p5.Graphics} pg
+ */
 export function drawRandomGauss(pg) {
 	pg.push();
 	pg.noStroke();
@@ -1891,6 +2421,11 @@ export function drawRandomGauss(pg) {
 	pg.pop();
 }
 
+/**
+ * 曲線波形を描画 (Shapes.jsと同様のロジック)
+ * @param {p5.Graphics} pg
+ * @param {Array} spectrum
+ */
 export function renderTheWave(pg, spectrum) {
 	pg.noFill();
 	pg.push();
@@ -1924,6 +2459,10 @@ function renderMakeWave(pg, n, h, sp) {
 }
 
 let rectx, recty;
+/**
+ * 矩形描画
+ * @param {p5.Graphics} pg
+ */
 export function renderRects(pg) {
 	pg.fill(255);
 	if (frameCount % 14 == 0) {
@@ -1949,280 +2488,8 @@ export function renderRects(pg) {
 Directory: ./src/src
 File:      main.js
 ---------------------------------
-// Main Entry Point
-// セットアップ、メインループ、入力管理
-
-import { CONFIG } from './config.js';
-import { Audio } from './engine/audio.js';
-import { Scenes } from './scenes/index.js';
-import { TransitionManager } from './engine/transition.js';
-
-// Global State
-const ctx = {
-	time: 0,
-	dt: 0,
-	audio: null,
-	input: {
-		keysDown: {},
-		keysPressedOnce: {}
-	},
-	config: CONFIG,
-	debugMode: false
-};
-
-// Region State
-const regions = {
-	window: createRegionState(),
-	dj: createRegionState(),
-	wall: createRegionState()
-};
-
-function createRegionState() {
-	return {
-		// Buffers
-		pgMain: createGraphics(100, 100, WEBGL), // Placeholder, resized in setup
-		pgA: createGraphics(100, 100, WEBGL),
-		pgB: createGraphics(100, 100, WEBGL),
-
-		scene: null,
-		nextScene: null,
-		transition: new TransitionManager(),
-		sceneIndex: 0
-	};
-}
-
-// p5.js Setup
-window.setup = function () {
-	createCanvas(CONFIG.canvas.width, CONFIG.canvas.height);
-	pixelDensity(1);
-	frameRate(30);
-
-	// Initialize Regions and Buffers correctly
-	initRegionGraphics(regions.window, CONFIG.layout.window);
-	initRegionGraphics(regions.dj, CONFIG.layout.dj);
-	initRegionGraphics(regions.wall, CONFIG.layout.wall);
-
-	// Load Default Scenes
-	regions.window.scene = Scenes.window[0];
-	regions.dj.scene = Scenes.dj[0];
-	regions.wall.scene = Scenes.wall[0];
-
-	// Audio Init
-	Audio.init();
-
-	background(0);
-};
-
-function initRegionGraphics(region, layout) {
-	if (region.pgMain) region.pgMain.remove();
-	if (region.pgA) region.pgA.remove();
-	if (region.pgB) region.pgB.remove();
-
-	region.pgMain = createGraphics(layout.width, layout.height, WEBGL);
-	region.pgA = createGraphics(layout.width, layout.height, WEBGL);
-	region.pgB = createGraphics(layout.width, layout.height, WEBGL);
-}
-
-// p5.js Draw
-window.draw = function () {
-	if (!Audio.isStarted) {
-		drawStartScreen();
-		return;
-	}
-
-	ctx.time = millis() / 1000;
-	ctx.dt = 1 / frameRate();
-	ctx.audio = Audio.analyze();
-
-	// Render
-	renderRegion(regions.window, 'window');
-	renderRegion(regions.dj, 'dj');
-	renderRegion(regions.wall, 'wall');
-
-	// Compose
-	background(0);
-	const l = CONFIG.layout;
-
-	// Draw PGs (center aligned in WEBGL pgMain, so simple image calling is fine)
-	image(regions.window.pgMain, l.window.x, l.window.y);
-	image(regions.dj.pgMain, l.dj.x, l.dj.y);
-	image(regions.wall.pgMain, l.wall.x, l.wall.y);
-
-	ctx.input.keysPressedOnce = {};
-
-	drawMinimalHud();
-	if (ctx.debugMode) {
-		drawDebugHud();
-	}
-};
-
-function drawStartScreen() {
-	background(0);
-	fill(255);
-	textSize(50);
-	textAlign(CENTER, CENTER);
-	text('Click to Start Audio', width / 2, height / 2);
-}
-
-function renderRegion(region, regionName) {
-	const { pgMain, pgA, pgB, scene, nextScene, transition } = region;
-	const progress = transition.update(ctx.time);
-
-	pgMain.push();
-	pgMain.clear();
-	pgMain.resetMatrix();
-
-	const renderTo = (targetPg, targetScene) => {
-		targetPg.push();
-		targetPg.clear();
-		targetPg.resetMatrix();
-		if (targetScene) targetScene.render(targetPg, ctx, region);
-		targetPg.pop();
-	};
-
-	if (transition.fading) {
-		renderTo(pgA, scene);
-		renderTo(pgB, nextScene);
-
-		// WEBGL composite workaround
-		pgMain.translate(-pgMain.width / 2, -pgMain.height / 2);
-		pgMain.imageMode(CORNER);
-
-		pgMain.tint(255);
-		pgMain.image(pgA, 0, 0);
-		pgMain.tint(255, 255 * progress);
-		pgMain.image(pgB, 0, 0);
-
-		if (progress >= 1.0) {
-			region.scene = nextScene;
-			region.nextScene = null;
-			transition.stop();
-		}
-	} else {
-		renderTo(pgMain, scene);
-	}
-
-	// Reset matrix for global overlays if necessary
-	if (transition.fading) {
-		pgMain.translate(pgMain.width / 2, pgMain.height / 2); // Back to center
-	}
-
-	handleGlobalOverlays(pgMain);
-	pgMain.pop();
-}
-
-function handleGlobalOverlays(pg) {
-	if (ctx.input.keysDown[81]) { // Q
-		pg.push();
-		pg.noStroke();
-		pg.fill(255, random(100, 200));
-		let x = random(-pg.width / 2, pg.width / 2);
-		let y = random(-pg.height / 2, pg.height / 2);
-		pg.rectMode(CENTER);
-		pg.rect(x, y, pg.width, 10);
-		pg.pop();
-	}
-	if (ctx.input.keysDown[87]) { // W
-		pg.push();
-		pg.fill(255, 100);
-		pg.rectMode(CENTER);
-		pg.rect(0, 0, pg.width, pg.height);
-		pg.pop();
-	}
-}
-
-function drawMinimalHud() {
-	push();
-	fill(255);
-	textSize(16);
-	textAlign(LEFT, TOP);
-	text(`1/2 W: ${regions.window.scene?.name}`, 10, 10);
-	text(`4/5 D: ${regions.dj.scene?.name}`, 10, 30);
-	text(`7/8 G: ${regions.wall.scene?.name}`, 10, 50);
-	pop();
-}
-
-function drawDebugHud() {
-	push();
-	fill(0, 150);
-	rect(10, 70, 200, 100);
-	fill(255);
-	textSize(12);
-	textAlign(LEFT, TOP);
-	text(`FPS: ${floor(frameRate())}`, 20, 80);
-	if (ctx.audio) {
-		text(`Bass: ${floor(ctx.audio.energy?.bass || 0)}`, 20, 100);
-		text(`Kick: ${ctx.audio.beat?.kick ? "HIT" : ""}`, 20, 120);
-	}
-	pop();
-}
-
-window.mousePressed = function () {
-	if (!Audio.isStarted) Audio.start();
-};
-
-window.keyPressed = function () {
-	ctx.input.keysDown[keyCode] = true;
-	ctx.input.keysPressedOnce[keyCode] = true;
-
-	if (key === 't' || key === 'T') ctx.debugMode = !ctx.debugMode;
-	if (key === ' ') triggerNextSceneAll();
-
-	// Scene switching keys
-	// Window
-	if (key === '1') triggerScene(regions.window, 0);
-	if (key === '2') triggerScene(regions.window, 1);
-
-	// DJ
-	if (key === '4') triggerScene(regions.dj, 0);
-	if (key === '5') triggerScene(regions.dj, 1);
-
-	// Wall (Ground)
-	if (key === '7') triggerScene(regions.wall, 0);
-	if (key === '8') triggerScene(regions.wall, 1);
-};
-
-window.keyReleased = function () {
-	ctx.input.keysDown[keyCode] = false;
-};
-
-// ... triggerScene / triggerNextSceneAll (Same as before) ...
-function triggerScene(region, index) {
-	if (region.transition.fading) return;
-	let targetList;
-	if (region === regions.window) targetList = Scenes.window;
-	if (region === regions.dj) targetList = Scenes.dj;
-	if (region === regions.wall) targetList = Scenes.wall;
-	if (!targetList || index >= targetList.length) return;
-	const next = targetList[index];
-	if (next && next !== region.scene) {
-		region.nextScene = next;
-		region.transition.start();
-	}
-}
-
-function triggerNextSceneAll() {
-	const next = (r, list) => {
-		if (r.transition.fading) return;
-		const idx = list.indexOf(r.scene);
-		const nextScene = list[(idx + 1) % list.length];
-		if (nextScene && nextScene !== r.scene) {
-			r.nextScene = nextScene;
-			r.transition.start();
-		}
-	};
-	next(regions.window, Scenes.window);
-	next(regions.dj, Scenes.dj);
-	next(regions.wall, Scenes.wall);
-}
-
-----
-
-Directory: ./src/src
-File:      projector.js
----------------------------------
-// Projector (Main Display)
-// Layered Rendering: Back -> Scene -> FX
+// Projector (メインディスプレイ描画エンジン)
+// レイヤー構造: Back (背景) -> Scene (シーン) -> FX (エフェクト)
 
 import { CONFIG } from './config.js';
 import { Audio } from './engine/audio.js';
@@ -2230,95 +2497,138 @@ import { Scenes } from './scenes/index.js';
 import { BackRegistry } from './engine/back_registry.js';
 import { RegionFXRegistry } from './engine/region_fx.js';
 import { TransitionManager } from './engine/transition.js';
+import { renderBubbleWave } from './fx/ripple.js';
+import { WallCyber } from './scenes/wall/cyber.js';
+import { renderUnified7 } from './fx/unified.js';
 
+// Controllerからの信号を受け取るチャンネル
 const channel = new BroadcastChannel('vj_signaling');
 
-// Global State
+// 永続的なエフェクト状態
+// 永続的なエフェクト状態
+const persistentFx = {
+	bubbles: false, // Rキー
+	cyber: false,   // Tキー
+	lastBubblesActive: false, // 復帰判定用
+	lastCyberActive: false    // 復帰判定用
+};
+
+// let brightnessSlider; // Removed
+
+// グローバル状態管理
 const ctx = {
-	time: 0,
-	dt: 0,
-	audio: null,
+	time: 0,      // 経過時間 (秒)
+	dt: 0,        // デルタタイム
+	audio: null,  // オーディオ解析データ
 	config: CONFIG,
-	debugMode: true,
+	debugMode: false,
 	params: {
-		masterDimmer: 1.0,
-		overlayOpacity: 0.8,
-		dissolveDuration: 0.5
+		masterDimmer: 1.0,    // 全体の明るさ (0.0 - 1.0)
+		overlayOpacity: 0.8,  // オーバーレイエフェクトの透明度
+		dissolveDuration: 0.5 // シーン切り替えにかかる時間 (秒)
 	}
 };
 
-// Region State Structure: { 
+// 領域(Region)の状態構造: { 
 //   scene, nextScene, transition, 
 //   back: "black", 
 //   fx: { invert: false, ... } 
 // }
+// Window, DJ, Wall の3つの領域を管理
 const regions = { window: null, dj: null, wall: null };
 
+/**
+ * 領域ごとの初期状態を作成するファクトリ関数
+ */
 function createRegionState() {
 	return {
-		pgMain: null, pgA: null, pgB: null,
+		pgMain: null, pgA: null, pgB: null, // pgMain: 最終合成用(2D), pgA/B: シーン描画用(WebGL)
 		scene: null, nextScene: null, transition: new TransitionManager(),
-		back: "black", // Default Back ID
-		fx: {} // Active FX flags e.g. { invert: true }
+		back: "black", // デフォルト背景ID
+		fx: {} // アクティブなFXフラグ e.g. { invert: true }
 	};
 }
 
+/**
+ * p5.js setup関数
+ * 初期化処理を行う
+ */
 window.setup = function () {
 	createCanvas(CONFIG.canvas.width, CONFIG.canvas.height);
-	pixelDensity(1);
-	frameRate(30);
+	pixelDensity(1); // パフォーマンスのため1固定
+	frameRate(30);   // 30fps固定
 
+	// 各領域の状態を初期化
 	regions.window = createRegionState();
 	regions.dj = createRegionState();
 	regions.wall = createRegionState();
 
+	// 各領域のGraphicsバッファを作成
 	initRegionGraphics(regions.window, CONFIG.layout.window);
 	initRegionGraphics(regions.dj, CONFIG.layout.dj);
 	initRegionGraphics(regions.wall, CONFIG.layout.wall);
 
+	// 初期シーンを設定
 	regions.window.scene = Scenes.window[0];
 	regions.dj.scene = Scenes.dj[0];
 	regions.wall.scene = Scenes.wall[0];
 
+	// オーディオエンジンの初期化
 	Audio.init();
 	background(0);
+
+	// メッセージングシステムのセットアップ
 	setupMessaging();
+
+	// 明度調整用スライダー (削除)
 };
 
+/**
+ * 領域用のGraphicsオブジェクト(バッファ)を初期化する
+ * @param {Object} region 領域オブジェクト
+ * @param {Object} layout レイアウト設定
+ */
 function initRegionGraphics(region, layout) {
 	if (region.pgMain) region.pgMain.remove();
-	// pgMain is 2D
+	// pgMainは最終的な合成先なので2D
 	region.pgMain = createGraphics(layout.width, layout.height);
-	region.pgA = createGraphics(layout.width, layout.height, WEBGL);
-	region.pgB = createGraphics(layout.width, layout.height, WEBGL);
+	// シーン描画用のバッファはWebGLモード -> 2D (P2D/Default) に変更して軽量化
+	region.pgA = createGraphics(layout.width, layout.height);
+	region.pgB = createGraphics(layout.width, layout.height);
 }
 
+/**
+ * Controllerからのメッセージ受信設定
+ */
 function setupMessaging() {
 	channel.onmessage = (event) => {
 		const msg = event.data;
+		// シーン切り替え命令
 		if (msg.type === 'SCENE') {
 			const r = regions[msg.region];
 			if (r) triggerScene(r, msg.region, msg.index);
 		}
+		// 背景切り替え命令
 		else if (msg.type === 'BACK') {
-			// Update Background capability
 			const r = regions[msg.region];
 			if (r && BackRegistry[msg.id]) {
 				r.back = msg.id;
 			}
 		}
+		// 領域FX切り替え命令
 		else if (msg.type === 'REGION_FX') {
-			// Toggle Region FX
 			const r = regions[msg.region];
 			if (r) {
 				r.fx[msg.id] = msg.active;
 			}
 		}
-		else if (msg.type === 'FX_STATE') { // Global Momentary
+		// グローバルモーメンタリFX (キー押下時のみ)
+		else if (msg.type === 'FX_STATE') {
 			if (activeFx.hasOwnProperty(msg.key)) {
 				activeFx[msg.key] = msg.active;
 			}
 		}
+		// パラメータ変更 (フェード時間など)
 		else if (msg.type === 'PARAM') {
 			if (ctx.params.hasOwnProperty(msg.name)) {
 				ctx.params[msg.name] = msg.value;
@@ -2330,30 +2640,80 @@ function setupMessaging() {
 	};
 }
 
+// ユーザー入力によるアクティブなエフェクト状態
 const activeFx = { q: false, w: false, e: false };
 
+/**
+ * p5.js draw関数
+ * 毎フレームの描画ループ
+ */
 window.draw = function () {
+	// オーディオ開始前はスタート画面を表示
 	if (!Audio.isStarted) {
 		drawStartScreen();
 		return;
 	}
 
+	// 時間とオーディオ解析の更新
 	ctx.time = millis() / 1000;
 	ctx.dt = 1 / frameRate();
 	ctx.audio = Audio.analyze();
 
-	renderRegion(regions.window);
-	renderRegion(regions.dj);
-	renderRegion(regions.wall);
+	// スライダーの値でマスターディマーを更新
+	// 左が0(暗) -> 右が100(明)
+	// スライダーの値でマスターディマーを更新
+	// (削除されました)
+	// if (brightnessSlider) ...
 
+	// --- Overlay Logic (R, T, U) ---
+	// シーンを切り替えるのではなく、現在のアクティブなシーンの上に描画する
+
+	if (activeOverlay) {
+		const applyOverlay = (region, type) => {
+			const pg = region.pgMain;
+			pg.push();
+
+			// 2Dコンテキストの中心へ移動 (Overlayエフェクトは (0,0)中心 前提)
+			pg.translate(pg.width / 2, pg.height / 2);
+
+			// ※重要: 背景を塗りつぶさない (クリアもしない、上描きするだけ)
+			// シーンが見えるようにする
+
+			if (type === 'R') {
+				// Bubble Wave
+				renderBubbleWave(pg, ctx.audio.spectrum, ctx.time);
+			}
+			else if (type === 'T') {
+				// Cyber
+				// WallCyber.renderは (0,0) TopLeft 前提のrect描画を含んでいる場合があるが、
+				// WallCyberの実装を見ると translate(-w/2, -h/2) しているので Center Origin でOK。
+				// ただし背景塗りつぶし (pg.rect... fill(0, 50)) があるので、
+				// 下の絵が透けるように alpha を確認済み (fill(0, 50) なら透ける)
+				WallCyber.render(pg, ctx, region);
+			}
+			else if (type === 'U') {
+				// United 7
+				renderUnified7(pg, ctx.audio.spectrum, ctx.time);
+			}
+
+			pg.pop();
+		};
+
+		applyOverlay(regions.window, activeOverlay);
+		applyOverlay(regions.dj, activeOverlay);
+		applyOverlay(regions.wall, activeOverlay);
+	}
+
+	// メインキャンバスのクリア
 	background(0);
 	const l = CONFIG.layout;
 
-	// Draw regions
+	// 各領域のバッファをメインキャンバスの定位置に描画
 	image(regions.window.pgMain, l.window.x, l.window.y);
 	image(regions.dj.pgMain, l.dj.x, l.dj.y);
 	image(regions.wall.pgMain, l.wall.x, l.wall.y);
 
+	// マスターディマー (全体暗転) の適用
 	if (ctx.params.masterDimmer < 0.99) {
 		push();
 		noStroke();
@@ -2362,43 +2722,76 @@ window.draw = function () {
 		pop();
 	}
 
-	drawMinimalHud();
+	// Invert Filter ('I' Key)
+	if (invertEffect) {
+		filter(INVERT);
+	}
+
+	// デバッグ情報の表示
+	if (ctx.debugMode) {
+		drawMinimalHud();
+	}
 };
 
+/**
+ * オーディオ初期化待ちのスタート画面描画
+ */
 function drawStartScreen() {
 	background(0);
 	fill(255);
-	textSize(50);
+	textSize(40);
 	textAlign(CENTER, CENTER);
-	text('Click to Start Audio (Projector)', width / 2, height / 2);
+
+	let statusText = 'Click or Press Space to Start Audio';
+	if (mouseIsPressed || keyIsDown(32)) {
+		statusText = 'Starting... (Pressing)';
+		fill(255, 0, 0); // Red
+		// Attempt start
+		if (!Audio.isStarted) Audio.start();
+	}
+
+	text(statusText, width / 2, height / 2);
+
+	// Debug Info
+	textSize(20);
+	fill(200);
+	text(`Frame: ${frameCount}`, width / 2, height / 2 + 50);
+	text(`Audio.isStarted: ${Audio.isStarted}`, width / 2, height / 2 + 80);
+	text(`Mouse: ${mouseIsPressed}`, width / 2, height / 2 + 110);
+	text(`Context: ${getAudioContext() ? getAudioContext().state : 'N/A'}`, width / 2, height / 2 + 140);
 }
 
+/**
+ * 個別の領域を描画処理する
+ * Back -> Scene -> FX の順に合成
+ * @param {Object} region 領域オブジェクト
+ */
 function renderRegion(region) {
 	const { pgMain, pgA, pgB, scene, nextScene, transition, back, fx } = region;
 
 	transition.duration = ctx.params.dissolveDuration;
 	const progress = transition.update(ctx.time);
 
-	// 1. Render Back (Layer 1) on pgMain (2D)
-	// Note: Back modules expect WebGL context if they are 3D. 
-	// To simplify mixing 2D/3D, let's render Back into pgA/B first?
-	// Actually, Back replaces the "background(0)" call.
-	// So we should render Back into the TARGET WEBGL BUFFER (pgA/pgB) before the scene.
-
+	// レイヤー描画関数 (指定されたバッファに描画)
 	const renderLayered = (targetPg, targetScene) => {
 		targetPg.push();
+		// 2Dモードでの中心描画エミュレーション
+		// WEBGLは中心が(0,0)だが、2Dは左上(0,0)なので、
+		// 既存コードを壊さないよう中心へ移動させる。
 		targetPg.resetMatrix();
-		targetPg.clear(); // Ensure fresh frame for transparency
+		targetPg.translate(targetPg.width / 2, targetPg.height / 2);
 
-		// A. Render Back
-		// By default Back clears screen
+		targetPg.clear(); // 透明度維持のためクリア
+
+		// A. 背景 (Back) の描画
+		// Backモジュールはデフォルトで画面をクリア・塗りつぶしする
 		const backModule = BackRegistry[back] || BackRegistry.black;
 		backModule.render(targetPg, ctx);
 
-		// B. Render Scene (Transparent over Back)
+		// B. シーン (Scene) の描画 (背景の上に重ねる)
 		if (targetScene) targetScene.render(targetPg, ctx, region);
 
-		// C. Render Region FX (Post-process)
+		// C. 領域エフェクト (Region FX) の適用 (ポストプロセス)
 		Object.keys(fx).forEach(fxId => {
 			if (fx[fxId] && RegionFXRegistry[fxId]) {
 				RegionFXRegistry[fxId].apply(targetPg, ctx);
@@ -2410,46 +2803,85 @@ function renderRegion(region) {
 
 	pgMain.push();
 
+	// トランジション(クロスフェード)中の処理
 	if (transition.fading) {
-		renderLayered(pgA, scene);
-		renderLayered(pgB, nextScene);
+		renderLayered(pgA, scene);      // 現在のシーン
+		renderLayered(pgB, nextScene);  // 次のシーン
 
-		// Composition
+		// 合成: pgA をベースに、pgB を透明度progressで重ねる
 		pgMain.tint(255);
 		pgMain.image(pgA, 0, 0);
 		pgMain.tint(255, 255 * progress);
 		pgMain.image(pgB, 0, 0);
 
+		// 完了判定
 		if (progress >= 1.0) {
 			region.scene = nextScene;
 			region.nextScene = null;
 			transition.stop();
 		}
 	} else {
+		// 通常描画
 		renderLayered(pgA, scene);
 		pgMain.image(pgA, 0, 0);
 	}
 
+	// グローバルオーバーレイエフェクト (Glitch等)
 	handleGlobalOverlays(pgMain);
 	pgMain.pop();
 }
 
+/**
+ * 全体に影響するオーバーレイエフェクトの処理
+ * @param {p5.Graphics} pg 描画対象のバッファ
+ */
 function handleGlobalOverlays(pg) {
 	const opacity = ctx.params.overlayOpacity * 255;
 
-	if (activeFx.q) { // Glitch
+	// Qキー: グリッチエフェクト (細かく横長)
+	if (activeFx.q) {
 		pg.push();
 		pg.noStroke();
 		pg.fill(255, opacity);
-		let x = random(0, pg.width);
-		let y = random(0, pg.height);
 		pg.rectMode(CENTER);
-		pg.rect(x, y, pg.width, 10);
+
+		// 4K用に激しく、細かく多数描画 (砂嵐・横ノイズ感)
+		for (let i = 0; i < 40; i++) {
+			let x = random(0, pg.width);
+			let y = random(0, pg.height);
+			let w = random(100, pg.width); // 横に長く (100px ~ 画面幅)
+			let h = random(1, 4); // 高さは細く
+			pg.rect(x, y, w, h);
+		}
 		pg.pop();
 	}
-	// W flash was removed
+
+	// Wキー: カラフルグリッチ (横長)
+	if (activeFx.w) {
+		pg.push();
+		pg.noStroke();
+		pg.rectMode(CENTER);
+		pg.colorMode(HSB, 360, 100, 100);
+
+		for (let i = 0; i < 40; i++) {
+			let x = random(0, pg.width);
+			let y = random(0, pg.height);
+			let w = random(200, pg.width * 0.8); // さらに横長
+			let h = random(2, 20);
+
+			pg.fill(random(360), 80, 100, 200); // 鮮やかな色
+			pg.rect(x, y, w, h);
+		}
+		pg.pop();
+	}
 }
 
+/**
+ * シーン切り替えをトリガーする
+ * @param {Object} region 領域オブジェクト
+ * @param {string} regionName 領域名
+ * @param {number} index シーンインデックス
+ */
 function triggerScene(region, regionName, index) {
 	let targetList;
 	if (regionName === 'window') targetList = Scenes.window;
@@ -2460,18 +2892,27 @@ function triggerScene(region, regionName, index) {
 
 	const next = targetList[index];
 
+	// 1. 既にトランジション中かチェック
 	if (region.transition.fading) {
+		// 同じシーンへの遷移なら無視
+		if (region.nextScene === next) return;
+
+		// 別のシーンへ変更する場合、現在の遷移先へ強制カットしてから新しい遷移を開始
 		region.scene = region.nextScene;
 		region.nextScene = null;
 		region.transition.stop();
 	}
 
+	// 2. 異なるシーンであればトランジション開始
 	if (next && next !== region.scene) {
 		region.nextScene = next;
 		region.transition.start();
 	}
 }
 
+/**
+ * 簡易情報の描画 (現在のアクティブシーンやパラメータ)
+ */
 function drawMinimalHud() {
 	push();
 	fill(255);
@@ -2488,8 +2929,51 @@ function drawMinimalHud() {
 	pop();
 }
 
+/**
+ * 画面クリックでオーディオ開始 (ブラウザ制限対応)
+ */
 window.mousePressed = function () {
 	if (!Audio.isStarted) Audio.start();
+};
+
+/**
+ * キーボード入力によるエフェクト制御 (Controllerなしでも動作するように)
+ */
+window.keyPressed = function () {
+	let k = key.toLowerCase();
+
+	// Overlay Toggles (R, T, U) - Priority: Last pressed active
+	if (k === 'r') {
+		activeOverlay = (activeOverlay === 'R') ? null : 'R';
+	}
+	else if (k === 't') {
+		activeOverlay = (activeOverlay === 'T') ? null : 'T';
+	}
+	else if (k === 'u') {
+		activeOverlay = (activeOverlay === 'U') ? null : 'U';
+	}
+
+	// Global Invert (I) - Independent Toggle
+	else if (k === 'i') {
+		invertEffect = !invertEffect;
+	}
+
+	// Start Audio with Space if not started
+	else if (k === ' ' && !Audio.isStarted) {
+		Audio.start();
+	}
+
+	// Momentary FX
+	else if (activeFx.hasOwnProperty(k)) {
+		activeFx[k] = true;
+	}
+};
+
+window.keyReleased = function () {
+	let k = key.toLowerCase();
+	if (activeFx.hasOwnProperty(k)) {
+		activeFx[k] = false;
+	}
 };
 
 ----
@@ -2498,7 +2982,7 @@ Directory: ./src/src/scenes/dj
 File:      aggressive.js
 ---------------------------------
 // Scene: DJ Aggressive (Spike)
-// 棘
+// 棘 (Spike) をイメージした攻撃的な表現
 
 export const DJAggressive = {
 	name: "DJ: Aggressive",
@@ -2512,36 +2996,40 @@ export const DJAggressive = {
 
 		pg.push();
 		if (audio.beat.kick) {
-			pg.background(50, 0, 0); // Red flash background
-			pg.translate(random(-10, 10), random(-10, 10)); // Shake
+			pg.background(50, 0, 0); // キック時に赤くフラッシュ
+			pg.translate(random(-10, 10), random(-10, 10)); // 画面振動
 		} else {
-			pg.background(0);
+			// pg.background(0); // Layer 1 (Back) を表示するためクリアなし
 		}
 
 		pg.stroke(255, 0, 0);
 		pg.noFill();
-		pg.strokeWeight(2);
+		pg.strokeWeight(5); // 2 -> 5
 
-		// Spike Sphere
-		let radius = 150 + audio.energy.bass * 0.5;
+		// 棘の生えた球体を描画
+		let radius = 400 + audio.energy.bass * 1.5; // 低音でサイズ変化 (150 -> 400)
 		let spikes = 12;
 
+
 		pg.push();
-		pg.rotateY(t * 2);
-		pg.rotateZ(t);
+		// pg.rotateY(t * 2); // 3D回転削除
+		pg.rotate(t); // rotateZ -> rotate
 
 		pg.beginShape();
+		// 周囲に頂点を配置し、スペクトラムに応じて突起を作る
 		for (let i = 0; i < TWO_PI; i += 0.1) {
-			let r = radius + (audio.spectrum[Math.floor(i * 10) % 255] || 0);
+			let r = radius + (audio.spectrum[Math.floor(i * 10) % 255] || 0) * 1.5; // スペクトラムの影響も増幅
 			let x = r * cos(i);
 			let y = r * sin(i);
 			pg.vertex(x, y);
 		}
 		pg.endShape(CLOSE);
 
-		// Cross lines
-		pg.line(-300, -300, 300, 300);
-		pg.line(300, -300, -300, 300);
+		// 十字のライン (照準のような演出)
+		// 画面いっぱいまで伸ばす
+		const crossLen = 1000;
+		pg.line(-crossLen, -crossLen, crossLen, crossLen);
+		pg.line(crossLen, -crossLen, -crossLen, crossLen);
 
 		pg.pop();
 		pg.pop();
@@ -2554,7 +3042,7 @@ Directory: ./src/src/scenes/dj
 File:      cyber.js
 ---------------------------------
 // Scene: DJ Cyber (Wireframe Grid)
-// 3Dグリッドと幾何学図形
+// 3Dグリッドと幾何学図形によるサイバーパンク表現
 
 export const DJCyber = {
 	name: "DJ: Cyber",
@@ -2567,42 +3055,66 @@ export const DJCyber = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.background(0); // Clear clean for wireframe
+		// pg.background(0); // Layer 1 (Back) を表示するためクリアなし
 
 		pg.stroke(0, 255, 100);
 		pg.strokeWeight(1);
 		pg.noFill();
 
-		// Moving Grid Floor
+		// 移動するグリッド床 (2D平面化)
 		pg.push();
-		pg.rotateX(PI / 3);
-		pg.translate(0, -200 + (t * 50) % 100); // Moving scrolling effect
+		// pg.rotateX(PI / 3); // 3D削除
 
-		let gridSize = 1000;
-		let step = 50;
-		for (let x = -gridSize; x <= gridSize; x += step) {
-			pg.line(x, -gridSize, x, gridSize);
+		// 疑似3Dパースペクティブ (台形法)
+		// 上部(地平線)に向かって収束する線を描く
+		let horizonY = -pg.height * 0.2;
+		let bottomY = pg.height * 0.6;
+
+		// 放射状の縦線
+		for (let x = -1000; x <= 1000; x += 100) {
+			// 下端のX座標
+			let x1 = x;
+			// 上端(消失点)への線
+			// シンプルに放射状にする
+			pg.line(x * 0.1, horizonY, x * 2.0, bottomY);
 		}
-		for (let z = -gridSize; z <= gridSize; z += step) {
-			pg.line(-gridSize, z, gridSize, z);
+
+		// 横線 (迫ってくる演出)
+		let offset = (t * 200) % 200; // 移動
+		// 下に行くほど間隔を広げる(簡易パース)は計算が重いので等間隔で妥協、または単純なZ割り
+		// ここでは単純に流れる横線を描画
+		for (let y = horizonY; y < bottomY; y += 20) {
+			// Y座標に応じて少し加速させる(パース感)
+			let yPos = y + offset * ((y - horizonY) / (bottomY - horizonY));
+			if (yPos > bottomY) yPos -= (bottomY - horizonY);
+
+			pg.line(-pg.width, yPos, pg.width, yPos);
 		}
 		pg.pop();
 
-		// Central Wireframe Box reacting to Bass
-		let size = 100 + audio.energy.bass;
+		// 中央のワイヤーフレームボックス -> 2D回転矩形
+		// 画面サイズが4Kになったため、基本サイズを大きくする
+		let size = 300 + audio.energy.bass * 1.5; // 100 -> 300
 		pg.push();
-		pg.rotateX(t * 0.5);
-		pg.rotateY(t * 0.8);
+		// pg.rotateX(t * 0.5); // 3D削除
+		// pg.rotateY(t * 0.8);
+
+		// 2Dで回転 + スケール変化で擬似3D回転
+		pg.rotate(t * 0.5);
+		pg.scale(Math.sin(t * 0.8), 1); // Y軸回転風のアニメーション
+
 		pg.stroke(0, 255, 200);
 		pg.strokeWeight(2);
-		pg.box(size);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, size, size); // box -> rect
 		pg.pop();
 
-		// Rings
+		// 周囲のリング
 		pg.push();
-		pg.rotateZ(t);
+		pg.rotate(t); // rotateZ -> rotate
 		pg.stroke(0, 200, 100);
-		pg.ellipse(0, 0, size * 2.5, size * 2.5);
+		pg.strokeWeight(4);
+		pg.ellipse(0, 0, size * 3.0, size * 3.0);
 		pg.pop();
 
 		pg.pop();
@@ -2717,7 +3229,7 @@ Directory: ./src/src/scenes/dj
 File:      scene6.js
 ---------------------------------
 // Scene: DJ Ripple (Original)
-// sketch.js の renderWideColorfulVisual を忠実に再現
+// オリジナルの波紋エフェクト (sketch.js の renderWideColorfulVisual を再現)
 
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
 
@@ -2730,8 +3242,46 @@ export const DJScene6 = {
 
 	render(pg, ctx, region) {
 		pg.push();
-		pg.background(0); // Solid black
+		// Layer 1 (Back) を活かすため背景クリアは行わない
 		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+		pg.pop();
+	}
+};
+
+----
+
+Directory: ./src/src/scenes/dj
+File:      scene7.js
+---------------------------------
+// Scene: DJ 7 (Unified Mixed Scene)
+// グラデーション、キックフラッシュ、ガウス粒子、パルス、波形/矩形を統合したシーン
+
+import { drawGradient } from '../../utils/draw.js';
+import { flashOnKick } from '../../fx/flash.js';
+import { drawRandomGauss } from '../../fx/noise.js';
+import { renderShapes, renderCenterPulse } from '../../fx/shapes.js';
+
+export const DJScene7 = {
+	name: "DJ: Unified 7",
+
+	init(ctx, region) { },
+
+	render(pg, ctx, region) {
+		pg.push();
+		// Layer 1 (Back) を表示するため、ここでは塗りつぶしを行わない
+
+		// キックフラッシュ
+		flashOnKick(pg, ctx.audio);
+
+		// ランダムガウス粒子
+		drawRandomGauss(pg);
+
+		// 中央パルス
+		renderCenterPulse(pg, ctx.audio.spectrum);
+
+		// 波形または矩形
+		renderShapes(pg, ctx.audio.spectrum);
+
 		pg.pop();
 	}
 };
@@ -2755,11 +3305,13 @@ export const DJSimple = {
 	render(pg, ctx, region) {
 		pg.push();
 
+		// 背景を薄い黒で塗りつぶし (残像効果)
 		pg.noStroke();
 		pg.fill(0, 50);
 		pg.rectMode(CORNER);
 		pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
 
+		// 波紋エフェクト
 		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
 
 		pg.pop();
@@ -2772,7 +3324,7 @@ Directory: ./src/src/scenes/dj
 File:      universe.js
 ---------------------------------
 // Scene: DJ Universe (Nova)
-// 太陽・恒星
+// 太陽・恒星のような爆発的ビジュアル
 
 export const DJUniverse = {
 	name: "DJ: Universe",
@@ -2785,37 +3337,38 @@ export const DJUniverse = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		// Nebulous Background
+		// 星雲のような背景
 		pg.imageMode(CORNER);
 		pg.noStroke();
-		// Simulated nebula with layered circles
+		// 重なり合う円で星雲をシミュレート
 		for (let i = 0; i < 5; i++) {
 			pg.fill(50 + i * 20, 0, 100 + i * 20, 10);
 			let s = 800 + Math.sin(t + i) * 100;
 			pg.ellipse(0, 0, s, s);
 		}
 
-		// Sun / Nova
+		// 太陽 / 新星 (Nova)
 		let bass = audio.energy.bass;
-		let r = 200 + bass;
+		let r = 200 + bass; // 低音でサイズ変化
 
 		pg.noStroke();
 
-		// Outer Glow
+		// 外側の光彩 (Outer Glow)
 		pg.fill(255, 100, 0, 50);
 		pg.ellipse(0, 0, r * 1.5);
 
-		// Inner Core
+		// 中心核 (Inner Core)
 		pg.fill(255, 200, 100);
 		pg.ellipse(0, 0, r);
 
-		// Rays
+		// 光線 (Rays)
 		pg.stroke(255, 200, 0, 100);
 		pg.strokeWeight(2);
 		let rayCount = 20;
 		for (let i = 0; i < rayCount; i++) {
 			pg.push();
 			pg.rotate(t * 0.2 + (TWO_PI / rayCount) * i);
+			// スペクトラムに応じて光線の長さが変化
 			let len = 300 + audio.spectrum[i * 2];
 			pg.line(0, 0, len, 0);
 			pg.pop();
@@ -2830,6 +3383,9 @@ export const DJUniverse = {
 Directory: ./src/src/scenes
 File:      index.js
 ---------------------------------
+// Scene Index
+// すべてのシーン定義をここで集約し、ProjectorやControllerが参照できるようにする
+
 import { WindowDefault } from './window/default.js';
 import { DJDefault } from './dj/default.js';
 import { WallDefault } from './wall/default.js';
@@ -2850,9 +3406,13 @@ import { WindowAggressive } from './window/aggressive.js';
 import { DJAggressive } from './dj/aggressive.js';
 import { WallAggressive } from './wall/aggressive.js';
 
-import { WindowScene6 } from './window/scene6.js'; // Scene 6
+import { WindowScene6 } from './window/scene6.js'; // Scene 6: Original (Particle)
 import { DJScene6 } from './dj/scene6.js';
 import { WallScene6 } from './wall/scene6.js';
+
+import { WindowScene7 } from './window/scene7.js'; // Scene 7: Unified 7
+import { DJScene7 } from './dj/scene7.js';
+import { WallScene7 } from './wall/scene7.js';
 
 export const Scenes = {
 	window: [
@@ -2861,7 +3421,8 @@ export const Scenes = {
 		WindowCyber,
 		WindowUniverse,
 		WindowAggressive,
-		WindowScene6
+		WindowScene6,
+		WindowScene7
 	],
 	dj: [
 		DJDefault,
@@ -2869,7 +3430,8 @@ export const Scenes = {
 		DJCyber,
 		DJUniverse,
 		DJAggressive,
-		DJScene6
+		DJScene6,
+		DJScene7
 	],
 	wall: [
 		WallDefault,
@@ -2877,9 +3439,471 @@ export const Scenes = {
 		WallCyber,
 		WallUniverse,
 		WallAggressive,
-		WallScene6
+		WallScene6,
+		WallScene7
 	]
 };
+
+----
+
+Directory: ./src/src/scenes
+File:      sketch copy.js
+---------------------------------
+
+// Global variables
+let mic, fft;
+let size = 0.5;
+let swith = true;
+let l = 400; // Wave length parameter
+let isAudioStarted = false; // AudioContext state
+
+// Offscreen graphics buffers
+let gWindow, gDJ, gWall;
+
+// Variables for visuals
+let px = 0, py = 0;
+let rectx, recty, shapex;
+
+function setup() {
+	// 全体（1枚の出力）の解像度
+	// 1920x1080 に変更 (比率は維持)
+	createCanvas(1920, 1080);
+	pixelDensity(1);
+	frameRate(30);
+
+	// 各プロジェクタ用の“仮想キャンバス” (解像度を半分に)
+	gWindow = createGraphics(1386, 319, WEBGL); // 2773/2
+	gDJ = createGraphics(785, 442, WEBGL);    // 1571/2
+	gWall = createGraphics(1920, 319, WEBGL);   // 3840/2
+
+	// Audio setup
+	mic = new p5.AudioIn();
+	// Don't start mic immediately, wait for user gesture
+	fft = new p5.FFT();
+	fft.setInput(mic);
+
+	background(0);
+}
+
+function draw() {
+	// If audio not started, show start screen on the main canvas
+	if (!isAudioStarted) {
+		background(0);
+		fill(255);
+		textSize(50); // フォントサイズも調整
+		textAlign(CENTER, CENTER);
+		text('Click to Start Audio', width / 2, height / 2);
+		return;
+	}
+
+	const t = millis() / 1000; // 共通の時間
+	let spectrum = fft.analyze();
+
+	// --- 各キャンバスに映像を描く ------------------
+	// 以前のロジック (spectrum) を渡して描画
+	drawWindowVisual(gWindow, t, spectrum); // 窓用
+	drawDJVisual(gDJ, t, spectrum);         // DJ用
+	drawWallVisual(gWall, t, spectrum);     // 壁用
+
+	// --- 合成（ここが会場に出ていく1枚の絵） ---
+	background(0);
+
+	// 上：窓（左上）
+	image(gWindow, 0, 0);
+
+	// 中：DJ（上から319pxの位置 = 638/2）
+	image(gDJ, 0, 319);
+
+	// 下：壁（上から761pxの位置 = (638+884)/2）
+	image(gWall, 0, 761);
+
+	// Timer logic for switching visuals (Original logic)
+	if (frameCount % 120 == 0) {
+		swith = !swith;
+	}
+}
+
+function mousePressed() {
+	if (!isAudioStarted) {
+		userStartAudio();
+		mic.start();
+		isAudioStarted = true;
+	}
+}
+
+// --- Visual Functions (Adapted for p5.Graphics) ---
+
+// ------------------------------------------------------------------
+// ★エフェクトの追加方法 / How to add effects
+// ------------------------------------------------------------------
+// 1. 下の「Visual Functions」エリアに新しい関数を作る
+//    例: function drawMyEffect(pg, t, spectrum) { ... }
+// 2. drawWindowVisual() などの描画ループ内でその関数を呼び出す
+//    例: drawMyEffect(pg, t, spectrum);
+// ------------------------------------------------------------------
+
+// ------------------------------------------------------------------
+// ★使える音のデータ / Available Audio Data
+// ------------------------------------------------------------------
+// 1. spectrum (fft.analyze()の結果)
+//    - 音の高さごとの音量（左が低音、右が高音）
+//    - spectrum[i] (0〜255) で取得
+//
+// 2. 音量 (mic.getLevel() / spectrum全体の合計)
+//    - 全体のうるささ
+//
+// 3. 波形 (fft.waveform())
+//    - 音の波の形そのもの（オシロスコープのような線）
+//
+// 4. 特定の音域の強さ (fft.getEnergy("bass")など)
+//    - "bass", "lowMid", "mid", "highMid", "treble" を指定可能
+//
+// 5. 音色/明るさ (fft.getCentroid())
+//    - 音の「重心」。高い音が多ければ値が大きく、低い音が多ければ小さい
+// ------------------------------------------------------------------
+
+// --- Visual Functions (Adapted for p5.Graphics) ---
+
+function drawWindowVisual(pg, t, spectrum) {
+	pg.push();
+	// 背景: 赤〜紫のグラデーション
+	let c1 = color(100, 0, 0, 80);
+	let c2 = color(50, 0, 50, 80);
+	drawGradient(pg, c1, c2);
+
+	// ★ここで好きなエフェクト関数を呼び出す
+	renderWideColorfulVisual(pg, spectrum, t);
+
+	// ★追加: ボーカルの声に合わせて色が変わるオーバーレイ
+	drawVocalOverlay(pg);
+
+	// ★追加: ランダムノイズ
+	drawRandomNoise(pg);
+
+	pg.pop();
+}
+
+function drawDJVisual(pg, t, spectrum) {
+	pg.push();
+	// 背景: 深緑〜黒のグラデーション
+	let c1 = color(0, 50, 0, 80);
+	let c2 = color(0, 20, 20, 80);
+	drawGradient(pg, c1, c2);
+
+	// ★追加: キックのときだけ光る
+	flashOnKick(pg);
+
+	// ★追加: ランダムガウス
+	drawRandomGauss(pg);
+
+	// Center Pulse
+	pg.push();
+	pg.noFill();
+	pg.strokeWeight(1);
+	pg.stroke(255);
+
+	pg.scale(0.5);
+
+	let beat = spectrum[125] || 0;
+	let bass = spectrum[30] || 0;
+	pg.ellipse(beat * 0.05, 0, pg.height * 1.0);
+	pg.ellipse(0, beat * 0.05, pg.height * 1.0);
+	pg.ellipse(-bass * 0.05, 0, pg.height * 1.0);
+	pg.ellipse(0, -bass * 0.05, pg.height * 1.0);
+	pg.ellipse(0, 0, pg.height * 1.0);
+	pg.rotate(frameCount * 0.01);
+	pg.pop();
+
+	// Wave / Rects
+	let mid = spectrum[50] || 0;
+	pg.push();
+	pg.scale(0.5);
+	if (mid > 90) {
+		renderTheWave(pg, spectrum);
+	} else if (mid > 40 && mid < 60) {
+		renderRects(pg);
+	}
+	pg.pop();
+
+	pg.pop();
+}
+
+function drawWallVisual(pg, t, spectrum) {
+	pg.push();
+	// 背景: 青〜水色のグラデーション
+	let c1 = color(0, 0, 100, 80);
+	let c2 = color(0, 50, 100, 80);
+	drawGradient(pg, c1, c2);
+
+	// Wide Colorful Visual (Unified with Window)
+	renderWideColorfulVisual(pg, spectrum, t);
+
+	// ★追加: ボーカルの声に合わせて色が変わるオーバーレイ
+	drawVocalOverlay(pg);
+
+	// ★追加: ランダムノイズ
+	drawRandomNoise(pg);
+
+	pg.pop();
+}
+
+// --- Render Helpers (pg version) ---
+
+// ★追加エフェクト3: ランダムノイズ
+// 時々画面にノイズ（グリッチ）が走る
+function drawRandomNoise(pg) {
+	// 5%の確率でノイズ発生
+	if (random(1) < 0.05) {
+		pg.push();
+		pg.noStroke();
+		pg.fill(255, 150); // 白いノイズ
+
+		// ランダムな位置にランダムな大きさの帯を描く
+		let h = random(1, 10);
+		let w = random(pg.width * 0.1, pg.width);
+		let y = random(-pg.height / 2, pg.height / 2);
+		let x = random(-pg.width / 2, pg.width / 2);
+
+		pg.rectMode(CENTER);
+		pg.rect(x, y, w, h);
+		pg.pop();
+	}
+}
+
+// ★追加エフェクト4: ランダムガウス
+// randomGaussian() を使って、中心に集まるような光の粒を発生させる
+function drawRandomGauss(pg) {
+	pg.push();
+	pg.noStroke();
+	pg.fill(200, 255, 200, 50); // 薄い緑色で神秘的に
+
+	// 毎フレーム数個生成
+	for (let i = 0; i < 3; i++) {
+		// ガウス分布（平均0, 標準偏差 width/6）
+		// 中心付近に集まりやすく、たまに遠くに出る
+		let x = randomGaussian(0, pg.width / 6);
+		let y = randomGaussian(0, pg.height / 6);
+		let r = random(5, 15);
+
+		pg.ellipse(x, y, r, r);
+	}
+	pg.pop();
+}
+
+// ★追加エフェクト1: キック（低音）で光る
+function flashOnKick(pg) {
+	let bassEnergy = fft.getEnergy("bass"); // 0 - 255
+
+	// 閾値を超えたら画面を白く飛ばす（フラッシュ）
+	if (bassEnergy > 200) {
+		pg.push();
+		pg.noStroke();
+		// bassEnergyに応じて不透明度を変える
+		let alpha = map(bassEnergy, 200, 255, 50, 200);
+		pg.fill(255, alpha);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, pg.width, pg.height);
+		pg.pop();
+	}
+}
+
+// ★追加エフェクト2: ボーカル帯域（中音）で色が変わる
+function drawVocalOverlay(pg) {
+	// ボーカルは主に中音域 (mid / highMid)
+	let vocalEnergy = fft.getEnergy("mid");
+
+	// 音の「重心」（音色）を取得。高い声なら数値が高くなる
+	let centroid = fft.getCentroid();
+
+	if (vocalEnergy > 100) {
+		pg.push();
+		pg.colorMode(HSB, 360, 100, 100, 100);
+		pg.noStroke();
+
+		// 重心を色相（Hue）にマッピング
+		// Centroidは概ね 500 ~ 5000Hz くらいを行き来する
+		let hueVal = map(centroid, 500, 5000, 0, 360);
+		let constrainedHue = constrain(hueVal, 0, 360);
+
+		// 画面全体に薄く色を重ねる
+		pg.fill(constrainedHue, 80, 100, 20);
+		pg.rectMode(CENTER);
+		pg.rect(0, 0, pg.width, pg.height);
+
+		pg.pop();
+	}
+}
+
+// グラデーション描画ヘルパー (WEBGL用)
+function drawGradient(pg, c1, c2) {
+	pg.push();
+	pg.noStroke();
+	pg.beginShape();
+
+	// 上2点
+	pg.fill(c1);
+	pg.vertex(-pg.width / 2, -pg.height / 2);
+	pg.vertex(pg.width / 2, -pg.height / 2);
+
+	// 下2点
+	pg.fill(c2);
+	pg.vertex(pg.width / 2, pg.height / 2);
+	pg.vertex(-pg.width / 2, pg.height / 2);
+
+	pg.endShape(CLOSE);
+	pg.pop();
+}
+
+// カラフルで画面いっぱいに広がるパーティクル（波紋表現・左右対称・スペーシング調整）
+function renderWideColorfulVisual(pg, spectrum, t) {
+	pg.push();
+	pg.colorMode(HSB, 360, 100, 100, 100);
+	pg.noStroke();
+
+	let len = spectrum.length;
+	// 高音域はほとんど動かないことが多いので、範囲を絞る
+	let range = len / 3;
+
+	let i = 0;
+	while (i < range) {
+		let val = spectrum[i];
+
+		// 動的なステップ幅計算
+		// 音が大きい（＝波紋が大きい）ときは、次の描画までの間隔を広く取る
+		// これにより「重なりすぎて気持ち悪い」のを防ぐ
+		let dynamicStep = 4 + floor(val / 8);
+
+		// 音が小さいときは描画しない
+		if (val < 20) {
+			i += 4; // 小さい場合は普通に進む
+			continue;
+		}
+
+		// X座標: 中心から外側へ広がるようにマッピング
+		let xOffset = map(i, 0, range, 0, pg.width / 2);
+
+		// Y座標
+		let yOffset = map(val, 0, 255, 0, pg.height / 2);
+		let y = sin(t * 1.5 + i * 0.1) * (pg.height * 0.05) + (i % 2 === 0 ? -1 : 1) * yOffset * 0.2;
+
+		// サイズ
+		let r = map(val, 0, 255, 10, 150);
+
+		// 色
+		let hue = (map(i, 0, range, 180, 360) + t * 20) % 360;
+
+		// 左右対称に描画
+		drawRipple(pg, -xOffset, y, r, hue, val);
+		if (xOffset > 0) {
+			drawRipple(pg, xOffset, y, r, hue, val);
+		}
+
+		// 次のインデックスへ進む（大きいときは大きく進む）
+		i += dynamicStep;
+	}
+	pg.pop();
+}
+
+// 波紋（同心円）の描画
+function drawRipple(pg, x, y, r, hue, energy) {
+	pg.push();
+	pg.translate(x, y);
+
+	// 1. 中心（コア）: ぼんやり光る
+	pg.noStroke();
+	// アルファ値を少し下げて上品に
+	pg.fill(hue, 90, 100, 40);
+	pg.ellipse(0, 0, r * 0.4);
+
+	// より強い芯
+	if (energy > 100) {
+		pg.fill(hue, 60, 100, 80);
+		pg.ellipse(0, 0, r * 0.15);
+	}
+
+	// 2. 波紋 (リング)
+	pg.noFill();
+	pg.strokeWeight(2); // 細めの線で繊細に
+
+	// 音量に応じてリングの数や広がりを変える
+	let rings = 3;
+	if (energy > 150) rings = 5;
+
+	for (let i = 1; i <= rings; i++) {
+		// 外側ほど薄くなる
+		let alpha = map(i, 1, rings, 80, 0);
+		pg.stroke(hue, 90, 100, alpha);
+
+		// 時間経過(frameCount)を使って広がる動きを入れるとなお良いが、
+		// ここではシンプルにサイズ違いの円を描くことで波紋に見せる
+		let ringR = r * 0.4 + (r * 0.6 * i);
+		pg.ellipse(0, 0, ringR, ringR);
+	}
+
+	pg.pop();
+}
+
+function renderTheWave(pg, spectrum) {
+	pg.noFill();
+	pg.push();
+	pg.rotate(frameCount * 0.001);
+
+	let z = (frameCount % 500) / 500;
+	for (let i = 0; i < 6; i++) {
+		let n = floor(random(1, 3)) * random([-1, 1]);
+		let h = random(5, l / 6);
+		h *= -sq(2 * z - 1) + 1;
+		pg.stroke(i * 100, 80);
+		pg.strokeWeight(i);
+		let val = spectrum[i] || 0;
+		renderMakeWave(pg, n, val * size, val / 100);
+	}
+	pg.pop();
+}
+
+function renderMakeWave(pg, n, h, sp) {
+	pg.push();
+	let t = (TWO_PI * (frameCount % 500)) / 500;
+	pg.beginShape();
+	for (let x = -l / 2; x < l / 2; x++) {
+		let z = map(x, -l / 2, l / 2, 0, 1);
+		let alpha = -sq(2 * z - 1) + 1;
+		let off = sin((n * TWO_PI * (x + l / 2)) / l + sp * t) * h * alpha;
+		pg.curveVertex(x, off);
+	}
+	pg.endShape();
+	pg.pop();
+}
+
+function renderRects(pg) {
+	pg.fill(255);
+
+	// Logic from Rects(), adapted
+	// Using global rectx/recty might cause flicker if shared too fast, but acceptable for glitch vibe
+	if (frameCount % 14 == 0) {
+		rectx = random(-pg.height * 0.3, pg.height * 0.3);
+		recty = random(-pg.height * 0.3, pg.height * 0.3);
+	}
+
+	pg.push();
+	if (rectx != undefined) {
+		pg.rect(rectx, recty, pg.width * 0.02, pg.height * 0.1);
+		// Note: rect drawing in WEBGL and 2D might differ in origin corner vs center
+		// defaults: WEBGL rect is center? No, usually corner unless rectMode specified.
+		// However, coordinate system is center (0,0).
+		// Original code used translate(width*0.5, ...). 
+		// We are at center now.
+
+		// Complex rect
+		pg.rect(
+			0.2 * pg.width * cos(rectx),
+			0.2 * pg.width * sin(rectx),
+			pg.width * 0.1 + pg.width * 0.3 * sin(recty),
+			pg.width * 0.1
+		);
+	}
+	pg.pop();
+}
 
 ----
 
@@ -2887,7 +3911,7 @@ Directory: ./src/src/scenes/wall
 File:      aggressive.js
 ---------------------------------
 // Scene: Wall Aggressive (Warning)
-// 警告色
+// 警告色(赤/黒)と点滅パターンによる危機的表現
 
 export const WallAggressive = {
 	name: "Wall: Aggressive",
@@ -2900,9 +3924,9 @@ export const WallAggressive = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.background(0); // Clear
+		// pg.background(0); // Layer 1 (Back) を表示するためクリアなし
 
-		// Checker pattern that flashes
+		// チェッカーパターンの点滅
 		let cols = 10;
 		let rows = 4;
 		let w = pg.width / cols;
@@ -2913,22 +3937,22 @@ export const WallAggressive = {
 
 		for (let y = 0; y < rows; y++) {
 			for (let x = 0; x < cols; x++) {
-				// Flash specific blocks based on noise
+				// 市松模様で色を変える
 				if ((x + y) % 2 === 0) {
-					pg.fill(20, 0, 0); // Dark Red
+					pg.fill(20, 0, 0); // 暗い赤
 				} else {
+					// ノイズや低音に応じて明るい赤に点滅
 					if (audio.energy.bass > 180) {
-						pg.fill(255, 0, 0); // Bright Red
+						pg.fill(255, 0, 0); // 明るい赤
 					} else {
-						pg.fill(0);
+						pg.fill(0); // 黒
 					}
 				}
 				pg.rect(-pg.width / 2 + x * w, -pg.height / 2 + y * h, w, h);
 			}
 		}
 
-		// Overlay Text "WARNING" (Abstracted as bars if font not loaded, assume shapes)
-		// Just big X
+		// "WARNING" を模したオーバーレイ (ここでは巨大な×印)
 		if (audio.energy.bass > 200) {
 			pg.stroke(255);
 			pg.strokeWeight(10);
@@ -2946,7 +3970,7 @@ Directory: ./src/src/scenes/wall
 File:      cyber.js
 ---------------------------------
 // Scene: Wall Cyber (Digital EQ)
-// 横長のデジタルバー・スペクトラム
+// 横長の画面を活かしたデジタルバー・スペクトラム
 
 export const WallCyber = {
 	name: "Wall: Cyber",
@@ -2959,7 +3983,7 @@ export const WallCyber = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.fill(0, 50); // Trail
+		pg.fill(0, 50); // 残像(Trail)用の黒
 		pg.noStroke();
 		pg.rectMode(CORNER);
 		pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
@@ -2968,18 +3992,18 @@ export const WallCyber = {
 		pg.noStroke();
 		pg.rectMode(CORNER);
 
-		// Draw Spectrum Bars
+		// スペクトラムバーを描画 (64分割)
 		for (let i = 0; i < 64; i++) {
 			let val = audio.spectrum[i * 2] || 0;
 			let h = map(val, 0, 255, 0, pg.height);
 
-			// Color based on height
-			if (val > 200) pg.fill(200, 255, 200);
-			else pg.fill(0, 200, 100);
+			// 高さ(音量)に応じて色変化
+			if (val > 200) pg.fill(200, 255, 200); // 高音量: 薄緑
+			else pg.fill(0, 200, 100); // 通常: 緑
 
 			pg.rect(-pg.width / 2 + i * w, pg.height / 2 - h, w - 2, h);
 
-			// Reflection (Top)
+			// 上部の反射表現 (ミラー)
 			pg.fill(0, 200, 100, 50);
 			pg.rect(-pg.width / 2 + i * w, -pg.height / 2, w - 2, h * 0.5);
 		}
@@ -2994,7 +4018,7 @@ Directory: ./src/src/scenes/wall
 File:      default.js
 ---------------------------------
 // Scene: Wall Default
-// 青〜水色グラデーション＋Windowと同じ波紋＋ボーカル反応
+// 標準シーン: 青〜水色グラデーション + 波紋エフェクト + ボーカル反応
 
 import { drawGradient } from '../../utils/draw.js';
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
@@ -3017,8 +4041,13 @@ export const WallDefault = {
 		let c2 = color(0, 50, 100, 80);
 		drawGradient(pg, c1, c2);
 
+		// 波紋 (Ripple)
 		renderWideColorfulVisual(pg, spectrum, t);
+
+		// ボーカルオーバーレイ
 		drawVocalOverlay(pg, ctx);
+
+		// ノイズ
 		drawRandomNoise(pg);
 
 		pg.pop();
@@ -3031,7 +4060,7 @@ Directory: ./src/src/scenes/wall
 File:      scene6.js
 ---------------------------------
 // Scene: Wall Ripple (Original)
-// sketch.js の renderWideColorfulVisual を忠実に再現
+// オリジナルの波紋エフェクト (sketch.js の renderWideColorfulVisual を再現)
 
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
 
@@ -3044,8 +4073,43 @@ export const WallScene6 = {
 
 	render(pg, ctx, region) {
 		pg.push();
-		pg.background(0); // Solid black
+		// Layer 1 (Back) を活かすため背景クリアは行わない
 		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+		pg.pop();
+	}
+};
+
+----
+
+Directory: ./src/src/scenes/wall
+File:      scene7.js
+---------------------------------
+// Scene: Wall 7 (Unified Mixed Scene)
+// グラデーション、波紋、ボーカルオーバーレイ、ノイズを統合したシーン
+
+import { drawGradient } from '../../utils/draw.js';
+import { renderWideColorfulVisual } from '../../fx/ripple.js';
+import { drawVocalOverlay } from '../../fx/flash.js';
+import { drawRandomNoise } from '../../fx/noise.js';
+
+export const WallScene7 = {
+	name: "Wall: Unified 7",
+
+	init(ctx, region) { },
+
+	render(pg, ctx, region) {
+		pg.push();
+		// Layer 1 (Back) を表示するため、ここでは塗りつぶしを行わない
+
+		// 波紋 (Ripple)
+		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+
+		// ボーカル反応による色付きオーバーレイ
+		drawVocalOverlay(pg, ctx.audio);
+
+		// ランダムノイズ
+		drawRandomNoise(pg);
+
 		pg.pop();
 	}
 };
@@ -3058,7 +4122,7 @@ File:      simple.js
 // Scene: Wall Ripple (Effect)
 // シンプルな波紋エフェクトのみ
 
-import { renderWideColorfulVisual } from '../../fx/ripple.js';
+import { renderBubbleWave } from '../../fx/ripple.js';
 
 export const WallSimple = {
 	name: "Wall: Ripple FX",
@@ -3069,12 +4133,14 @@ export const WallSimple = {
 	render(pg, ctx, region) {
 		pg.push();
 
+		// 背景を薄い黒で塗りつぶし (残像効果)
 		pg.noStroke();
 		pg.fill(0, 50);
 		pg.rectMode(CORNER);
 		pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
 
-		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+		// 波紋エフェクト (Bubble Wave)
+		renderBubbleWave(pg, ctx.audio.spectrum, ctx.t);
 
 		pg.pop();
 	}
@@ -3086,7 +4152,7 @@ Directory: ./src/src/scenes/wall
 File:      universe.js
 ---------------------------------
 // Scene: Wall Universe (Nebula)
-// 揺らめく波
+// 揺らめく波による星雲のような表現
 
 export const WallUniverse = {
 	name: "Wall: Universe",
@@ -3099,13 +4165,12 @@ export const WallUniverse = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		// Deep Space BG
-		pg.background(10, 0, 30);
+		// pg.background(10, 0, 30); // Layer 1 (Back) を表示するためクリアなし
 
 		pg.noFill();
 		pg.strokeWeight(2);
 
-		// Sin Waves representing Nebula threads
+		// 星雲の糸を表すサイン波
 		for (let y = -200; y <= 200; y += 20) {
 			pg.beginShape();
 			let c = map(y, -200, 200, 100, 255);
@@ -3113,7 +4178,7 @@ export const WallUniverse = {
 
 			for (let x = -pg.width / 2; x <= pg.width / 2; x += 50) {
 				let angle = x * 0.01 + t + y * 0.05;
-				let h = sin(angle) * (50 + audio.energy.treble * 0.5);
+				let h = sin(angle) * (50 + audio.energy.treble * 0.5); // 高音で揺れ変化
 				pg.curveVertex(x, y + h);
 			}
 			pg.endShape();
@@ -3129,7 +4194,7 @@ Directory: ./src/src/scenes/window
 File:      aggressive.js
 ---------------------------------
 // Scene: Window Aggressive (Strobe)
-// 激しいストロボと赤
+// 激しいストロボと赤色のバーによる攻撃的な表現
 
 export const WindowAggressive = {
 	name: "Window: Aggressive",
@@ -3142,20 +4207,22 @@ export const WindowAggressive = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.background(0);
+		// Layer 1 (Back) を表示するため、ここでは背景クリアしない
 
-		// Strobe on High Energy
+		// 高周波エネルギーが強い時にストロボ (白フラッシュ)
+		// 4フレームに1回の頻度で間引く
 		if (audio.energy.treble > 150 && frameCount % 4 === 0) {
-			pg.background(255); // White Flash
+			pg.background(255);
 		}
 
-		// Red Bars
+		// 赤いバーの描画
 		pg.noStroke();
 		pg.fill(255, 0, 0);
 		let count = 10;
 		let w = pg.width / count;
 
 		for (let i = 0; i < count; i++) {
+			// スペクトラムに合わせて高さを変化
 			let h = map(audio.spectrum[i * 5], 0, 255, 10, pg.height);
 			if (i % 2 === 0) {
 				pg.rectMode(CORNER);
@@ -3163,7 +4230,7 @@ export const WindowAggressive = {
 			}
 		}
 
-		// Random Glitch Lines
+		// スネアドラムに合わせてランダムなグリッチラインを描画
 		if (audio.beat.snare) {
 			pg.stroke(255);
 			pg.strokeWeight(5);
@@ -3179,58 +4246,45 @@ export const WindowAggressive = {
 Directory: ./src/src/scenes/window
 File:      cyber.js
 ---------------------------------
-// Scene: Window Cyber (Digital Rain)
-// マトリックス風のデジタル表現
+// Scene: Window Cyber (Digital EQ - Synced with Wall)
+// 横長の画面を活かしたデジタルバー・スペクトラム (Wallと統一)
 
 export const WindowCyber = {
 	name: "Window: Cyber",
 
-	init(ctx, region) {
-		// Init falling characters
-		region.drops = [];
-		for (let i = 0; i < 50; i++) {
-			region.drops.push({
-				x: Math.random() * ctx.config.layout.window.width,
-				y: Math.random() * ctx.config.layout.window.height,
-				speed: Math.random() * 5 + 2,
-				chars: "01"
-			});
-		}
-	},
+	init(ctx, region) { },
 
-	update(ctx, region) {
-		if (!region.drops) this.init(ctx, region);
-	},
+	update(ctx, region) { },
 
 	render(pg, ctx, region) {
 		const { t, audio } = ctx;
 
 		pg.push();
-		// Background: Black with slight fade handled by projector trails? 
-		// Cyber needs sharp contrast. Let's clear slightly or fill black alpha.
-		pg.fill(0, 40);
+		pg.fill(0, 50); // 残像(Trail)用の黒
 		pg.noStroke();
 		pg.rectMode(CORNER);
 		pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
 
-		pg.fill(0, 255, 100); // Neon Green
-		pg.textSize(30);
-		pg.textFont('monospace');
-		pg.textAlign(CENTER);
+		let w = pg.width / 64;
+		pg.noStroke();
+		pg.rectMode(CORNER);
 
-		// Update and draw drops
-		if (region.drops) {
-			for (let d of region.drops) {
-				pg.text(Math.random() > 0.5 ? "1" : "0", d.x - pg.width / 2, d.y - pg.height / 2);
-				d.y += d.speed * (1 + audio.energy.mid / 100); // Faster with music
-				if (d.y > pg.height) d.y = 0;
-			}
-		}
+		// スペクトラムバーを描画 (64分割)
+		for (let i = 0; i < 64; i++) {
+			let val = audio.spectrum[i * 2] || 0;
+			let h = map(val, 0, 255, 0, pg.height);
 
-		// Glitch effect on Beat
-		if (audio.beat.kick) {
-			pg.fill(255);
-			pg.rect(random(-pg.width / 2, pg.width / 2), random(-pg.height / 2, pg.height / 2), pg.width, 5);
+			// 高さ(音量)に応じて色変化
+			if (val > 200) pg.fill(200, 255, 200); // 高音量: 薄緑
+			else pg.fill(0, 200, 100); // 通常: 緑
+
+			// 下から生やすのではなく、中央または上からなどが良いが、Wallと同じにするなら中央揃えか下揃え
+			// Wallは `pg.height / 2 - h` で下揃え (中心座標系における下端は height/2)
+			pg.rect(-pg.width / 2 + i * w, pg.height / 2 - h, w - 2, h);
+
+			// 上部の反射表現 (ミラー)
+			pg.fill(0, 200, 100, 50);
+			pg.rect(-pg.width / 2 + i * w, -pg.height / 2, w - 2, h * 0.5);
 		}
 
 		pg.pop();
@@ -3243,7 +4297,7 @@ Directory: ./src/src/scenes/window
 File:      default.js
 ---------------------------------
 // Scene: Window Default
-// 赤〜紫のグラデーション背景＋波紋エフェクト＋ボーカル反応
+// 標準シーン: 赤〜紫背景 + 波紋エフェクト + ボーカル反応
 
 import { drawGradient } from '../../utils/draw.js';
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
@@ -3254,11 +4308,11 @@ export const WindowDefault = {
 	name: "Window: Default (Ripple)",
 
 	init(ctx, region) {
-		// 必要なら変数初期化
+		// 初期化処理があればここに記述
 	},
 
 	update(ctx, region) {
-		// ロジック更新（特になし）
+		// 毎フレームのロジック更新
 	},
 
 	render(pg, ctx, region) {
@@ -3266,18 +4320,18 @@ export const WindowDefault = {
 		const { spectrum } = audio;
 
 		pg.push();
-		// 背景: 赤〜紫のグラデーション
+		// 背景レイヤー: 赤〜紫のグラデーション (半透明)
 		let c1 = color(100, 0, 0, 80);
 		let c2 = color(50, 0, 50, 80);
 		drawGradient(pg, c1, c2);
 
-		// 波紋エフェクト
+		// 波紋エフェクト (メインビジュアル)
 		renderWideColorfulVisual(pg, spectrum, t);
 
-		// ボーカルの色変化
+		// ボーカル帯域に反応して色味を変えるオーバーレイ
 		drawVocalOverlay(pg, ctx);
 
-		// ノイズ
+		// グリッチノイズ
 		drawRandomNoise(pg);
 
 		pg.pop();
@@ -3290,7 +4344,7 @@ Directory: ./src/src/scenes/window
 File:      scene6.js
 ---------------------------------
 // Scene: Window Ripple (Original)
-// sketch.js の renderWideColorfulVisual を忠実に再現
+// オリジナルの波紋エフェクト (sketch.js の renderWideColorfulVisual を再現)
 
 import { renderWideColorfulVisual } from '../../fx/ripple.js';
 
@@ -3303,8 +4357,43 @@ export const WindowScene6 = {
 
 	render(pg, ctx, region) {
 		pg.push();
-		pg.background(0); // Solid black background (Classic look)
+		// Layer 1 (Back) を活かすため背景クリアは行わない
 		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+		pg.pop();
+	}
+};
+
+----
+
+Directory: ./src/src/scenes/window
+File:      scene7.js
+---------------------------------
+// Scene: Window 7 (Unified Mixed Scene)
+// グラデーション、波紋、ボーカルオーバーレイ、ノイズを統合したシーン
+
+import { drawGradient } from '../../utils/draw.js';
+import { renderWideColorfulVisual } from '../../fx/ripple.js';
+import { drawVocalOverlay } from '../../fx/flash.js';
+import { drawRandomNoise } from '../../fx/noise.js';
+
+export const WindowScene7 = {
+	name: "Window: Unified 7",
+
+	init(ctx, region) { },
+
+	render(pg, ctx, region) {
+		pg.push();
+		// Layer 1 (Back) を背景とするため、ここでは塗りつぶしを行わない
+
+		// 波紋 (Ripple)
+		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+
+		// ボーカル反応による色付きオーバーレイ
+		drawVocalOverlay(pg, ctx.audio);
+
+		// ランダムノイズ
+		drawRandomNoise(pg);
+
 		pg.pop();
 	}
 };
@@ -3317,7 +4406,7 @@ File:      simple.js
 // Scene: Window Ripple (Effect)
 // シンプルな波紋エフェクトのみ
 
-import { renderWideColorfulVisual } from '../../fx/ripple.js';
+import { renderWideColorfulVisual, renderBubbleWave } from '../../fx/ripple.js';
 
 export const WindowSimple = {
 	name: "Window: Ripple FX",
@@ -3328,14 +4417,15 @@ export const WindowSimple = {
 	render(pg, ctx, region) {
 		pg.push();
 
-		// Fading tail effect (black with alpha)
+		// 残像効果 (薄い黒で上書き)
 		pg.noStroke();
-		pg.fill(0, 50);
+		pg.fill(0, 50); // 透明度50で塗りつぶし
 		pg.rectMode(CORNER);
-		// WEBGL assumes 0,0 center. Cover whole area.
+		// WEBGLは中心(0,0)基準だが、全画面覆うように描画
 		pg.rect(-pg.width / 2, -pg.height / 2, pg.width, pg.height);
 
-		renderWideColorfulVisual(pg, ctx.audio.spectrum, ctx.t);
+		// 波紋エフェクト (Bubble Wave)
+		renderBubbleWave(pg, ctx.audio.spectrum, ctx.t);
 
 		pg.pop();
 	}
@@ -3347,23 +4437,25 @@ Directory: ./src/src/scenes/window
 File:      universe.js
 ---------------------------------
 // Scene: Window Universe (Starfield)
-// 宇宙・星空
+// 宇宙空間を移動するような星空エフェクト
 
 export const WindowUniverse = {
 	name: "Window: Universe",
 
 	init(ctx, region) {
+		// 星の配列を初期化
 		region.stars = [];
 		for (let i = 0; i < 100; i++) {
 			region.stars.push({
 				x: random(-1000, 1000),
 				y: random(-500, 500),
-				z: random(0, 2000)
+				z: random(0, 2000) // 奥方向
 			});
 		}
 	},
 
 	update(ctx, region) {
+		// 初期化されていない場合は初期化
 		if (!region.stars) this.init(ctx, region);
 	},
 
@@ -3371,26 +4463,30 @@ export const WindowUniverse = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.background(0, 0, 20); // Dark Blueish Black
+		// pg.background(0, 0, 20); // Layer 1 (Back) を表示するため、ここでは塗りつぶし無効化
 
-		pg.translate(0, 0, -500); // Move camera back
+		pg.translate(0, 0, -500); // カメラを少し引く
 		pg.stroke(255);
 		pg.strokeWeight(2);
 
+		// 中音域のエネルギーで速度変化
 		let speed = 20 + audio.energy.mid * 0.5;
 
-		// Draw Stars
+		// 星の描画と更新
 		if (region.stars) {
 			for (let s of region.stars) {
 				s.z -= speed;
 				if (s.z < 1) {
+					// 画面手前まで来たら奥へリセット
 					s.z = 2000;
 					s.x = random(-1000, 1000);
 					s.y = random(-500, 500);
 				}
 
+				// 透視投影計算
 				let sx = map(s.x / s.z, 0, 1, 0, pg.width);
 				let sy = map(s.y / s.z, 0, 1, 0, pg.height);
+				// 近いほど大きく、遠いほど小さく
 				let r = map(s.z, 0, 2000, 8, 0);
 
 				pg.strokeWeight(r);
@@ -3407,9 +4503,10 @@ Directory: ./src/src/utils
 File:      draw.js
 ---------------------------------
 // Utility Functions (Drawing, Math)
+// 描画や計算のヘルパー関数群
 
-// WEBGL用グラデーション (sketch.jsより移植)
-// center: (0,0) assumption
+// WEBGL用グラデーション描画 (Quad使用)
+// 座標系は Center(0,0) を前提とする
 export function drawGradient(pg, c1, c2) {
 	pg.push();
 	pg.noStroke();
@@ -3429,13 +4526,11 @@ export function drawGradient(pg, c1, c2) {
 	pg.pop();
 }
 
-// 毎フレーム呼び出す初期化ヘルパー
+// 毎フレーム呼び出す描画初期化ヘルパー
 // WEBGLの座標系リセットなどを担当
 export function beginPg(pg) {
-	// 現在のところ特になしだが、将来的に center/corner 統一に使う
-	// Default WEBGL is center (0,0).
-	// if using translate to top-left: pg.translate(-pg.width/2, -pg.height/2);
-	// 今はCenter基準で統一する
+	// 将来的に center mode 以外の対応が必要になった場合に使用
+	// 現在はWEBGLデフォルトの Center(0,0) を採用
 }
 
 ----

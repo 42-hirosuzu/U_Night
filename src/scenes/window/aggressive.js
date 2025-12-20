@@ -1,5 +1,5 @@
 // Scene: Window Aggressive (Strobe)
-// 激しいストロボと赤
+// 激しいストロボと赤色のバーによる攻撃的な表現
 
 export const WindowAggressive = {
 	name: "Window: Aggressive",
@@ -12,20 +12,22 @@ export const WindowAggressive = {
 		const { t, audio } = ctx;
 
 		pg.push();
-		pg.background(0);
+		// Layer 1 (Back) を表示するため、ここでは背景クリアしない
 
-		// Strobe on High Energy
+		// 高周波エネルギーが強い時にストロボ (白フラッシュ)
+		// 4フレームに1回の頻度で間引く
 		if (audio.energy.treble > 150 && frameCount % 4 === 0) {
-			pg.background(255); // White Flash
+			pg.background(255);
 		}
 
-		// Red Bars
+		// 赤いバーの描画
 		pg.noStroke();
 		pg.fill(255, 0, 0);
 		let count = 10;
 		let w = pg.width / count;
 
 		for (let i = 0; i < count; i++) {
+			// スペクトラムに合わせて高さを変化
 			let h = map(audio.spectrum[i * 5], 0, 255, 10, pg.height);
 			if (i % 2 === 0) {
 				pg.rectMode(CORNER);
@@ -33,7 +35,7 @@ export const WindowAggressive = {
 			}
 		}
 
-		// Random Glitch Lines
+		// スネアドラムに合わせてランダムなグリッチラインを描画
 		if (audio.beat.snare) {
 			pg.stroke(255);
 			pg.strokeWeight(5);
